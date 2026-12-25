@@ -1,0 +1,26 @@
+name = "moonport/ies"
+
+version = "0.1.0"
+
+readme = "README.md"
+
+repository = "https://github.com/moonport/moonbit-ies"
+
+license = "Apache-2.0"
+
+keywords = [
+  "ies",
+  "iesna",
+  "lm-63",
+  "eulumdat",
+  "ldt",
+  "photometry",
+  "candela",
+  "luminaire",
+  "illuminance",
+  "lighting",
+]
+
+preferred_target = "wasm-gc"
+
+description = "Clean-room pure MoonBit ANSI/IESNA LM-63 (.ies) & European EULUMDAT (.ldt) industrial photometric codec, spherical luminous flux auditor, illuminance grid engine, and luminaire polar/iso-lux visualizer"

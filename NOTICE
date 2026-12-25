@@ -1,0 +1,30 @@
+moonbit-ies (moonport/ies)
+Copyright 2026 MoonBit IES Maintainers
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Clean-Room Implementation Notice:
+All MoonBit source code, photometric codecs (ANSI/IESNA LM-63-1991/1995/2002/2019
+and European EULUMDAT), spherical luminous flux integrators, IES TM-15 BUG rating
+evaluators, CIE flux-code calculators, horizontal illuminance grid engines, audit
+certificates, SHA-256 digester, and SVG/HTML visualizers in this repository are
+independent clean-room implementations written in pure MoonBit with zero C FFI
+and zero third-party runtime dependencies (only `moonbitlang/core`).
+
+Normative Standards & Published Specifications Referenced (Factual Interoperability):
+1. ANSI/IESNA LM-63-1991, LM-63-1995, LM-63-2002, and ANSI/IES LM-63-2019:
+   Standard File Format for Electronic Transfer of Photometric Data and Related
+   Information (Illuminating Engineering Society).
+2. EULUMDAT (European Luminaire Data Format, `.ldt`), originally specified by
+   Axel Stockmar (1990) and publicly documented by Ian Ashdown (1998).
+3. IES TM-15-11 / TM-15-20: Luminaire Classification System for Outdoor
+   Luminaires (BUG — Backlight, Uplight, Glare zonal flux thresholds).
+4. CIE Publication 40 / 52 / EN 13032-2: CIE Flux Codes (N1..N5) and
+   goniophotometric measurement conventions.
+5. FIPS PUB 180-4: Secure Hash Standard (SHA-256), National Institute of
+   Standards and Technology (NIST), Public Domain (17 U.S.C. § 105).
+
+Offline Verification Tooling Notice:
+The offline oracle script in `verification/verify_oracle.py` invokes Python 3
+with NumPy and SciPy solely during local/CI validation. Neither Python, NumPy,
+nor SciPy is linked, copied, or redistributed in the MoonBit library package.
