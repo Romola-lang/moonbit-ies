@@ -62,8 +62,7 @@ fn ldt_stored_plane_count(
 ///|
 /// Parse a European EULUMDAT (`.ldt`) text file with fail-closed 1-based line diagnostics.
 pub fn parse_ldt(input : String) -> Result[LdtDocument, PhotometryError] {
-  let clean = trim_ascii(strip_bom(input))
-  if clean.length() == 0 {
+  if is_blank_text(strip_bom(input)) {
     return Err(EmptyInput)
   }
   let all_lines = split_lines_1based(input)

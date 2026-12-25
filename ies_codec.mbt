@@ -41,6 +41,18 @@ fn trim_ascii(s : String) -> String {
 }
 
 ///|
+/// Return true when `s` contains only ASCII whitespace (` `, `\t`, `\r`, `\n`, `\v`, `\f`).
+fn is_blank_text(s : String) -> Bool {
+  for i in 0..<s.length() {
+    let c = s[i].to_int()
+    if !is_ascii_space(c) && c != 10 && c != 13 {
+      return false
+    }
+  }
+  true
+}
+
+///|
 /// Split input text into 1-based line records handling CRLF, LF, and CR robustly.
 fn split_lines_1based(raw : String) -> Array[(Int32, String)] {
   let text = strip_bom(raw)
@@ -327,8 +339,7 @@ fn classify_horizontal_symmetry(
 ///|
 /// Parse an ANSI/IESNA LM-63-1991/1995/2002/2019 (`.ies`) text file with fail-closed 1-based line diagnostics.
 pub fn parse_ies(input : String) -> Result[IesDocument, PhotometryError] {
-  let clean = trim_ascii(strip_bom(input))
-  if clean.length() == 0 {
+  if is_blank_text(strip_bom(input)) {
     return Err(EmptyInput)
   }
   let lines = split_lines_1based(input)
