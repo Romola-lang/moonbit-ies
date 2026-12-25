@@ -1,4 +1,10 @@
 ///|
+/// Round a synthetic fixture value to 6 decimal places for cross-backend bit-identical serialization.
+fn round6(x : Double) -> Double {
+  @math.round(x * 1000000.0) / 1000000.0
+}
+
+///|
 /// List all built-in original photometric fixture names supported by `generate_fixture_ies`.
 pub fn available_fixtures() -> Array[String] {
   [
@@ -58,7 +64,7 @@ pub fn fixture_lambertian_downlight() -> IesDocument {
     if i == 90 {
       0.0
     } else {
-      1000.0 * @math.cos(i.to_double() * DEG_TO_RAD)
+      round6(1000.0 * @math.cos(i.to_double() * DEG_TO_RAD))
     }
   })
   {
@@ -139,7 +145,7 @@ pub fn fixture_roadway_asymmetric() -> IesDocument {
         } else {
           1.0
         }
-        (base_down * (0.65 + 0.35 * street_bias) + wing) * cutoff
+        round6((base_down * (0.65 + 0.35 * street_bias) + wing) * cutoff)
       }
     })
   })
@@ -193,14 +199,16 @@ pub fn fixture_pendant_tilt_include() -> IesDocument {
       let g_rad = g * DEG_TO_RAD
       if g < 90.0 {
         let cg = @math.cos(g_rad)
-        620.0 * cg * (0.85 + 0.15 * cg) * cross_factor
+        round6(620.0 * cg * (0.85 + 0.15 * cg) * cross_factor)
       } else if g == 90.0 {
         12.0
       } else {
         // Batwing indirect ceiling wash peaking near 140°
         let up_cos = -@math.cos(g_rad)
         let wing = (g - 140.0) / 28.0
-        (260.0 * up_cos + 180.0 * @math.exp(-wing * wing)) * cross_factor
+        round6(
+          (260.0 * up_cos + 180.0 * @math.exp(-wing * wing)) * cross_factor,
+        )
       }
     })
   })
@@ -259,7 +267,7 @@ pub fn fixture_downlight_feet() -> IesDocument {
         0.0
       } else {
         let cg = @math.cos(g * DEG_TO_RAD)
-        1450.0 * cg * (0.75 + 0.25 * cg * cg) * width_mod
+        round6(1450.0 * cg * (0.75 + 0.25 * cg * cg) * width_mod)
       }
     })
   })
@@ -353,7 +361,7 @@ pub fn fixture_office_panel_ldt() -> LdtDocument {
         } else {
           1.0
         }
-        320.0 * cg * (0.85 + 0.15 * cg) * prism * mod_c
+        round6(320.0 * cg * (0.85 + 0.15 * cg) * prism * mod_c)
       }
     })
   })
@@ -400,7 +408,7 @@ pub fn fixture_office_panel_ldt() -> LdtDocument {
     intensities_cd_per_klm: base_planes,
   }
   match analyze_ldt(raw_doc) {
-    Ok(m) => { ..raw_doc, dff: m.dff_pct, lorl: m.lor_pct, }
+    Ok(m) => { ..raw_doc, dff: round6(m.dff_pct), lorl: round6(m.lor_pct), }
     Err(_) => raw_doc
   }
 }

@@ -151,8 +151,8 @@ pub fn audit_ies(
   checks.push({
     name: "flux_conservation",
     passed: cons_ok,
-    measured: "max_residual=" + max_cons_err.to_string() + " lm",
-    threshold: "<= " + cons_tol.to_string() + " lm",
+    measured: "max_residual=" + format_fixed(max_cons_err, 9) + " lm",
+    threshold: "<= " + format_fixed(cons_tol, 9) + " lm",
     detail: if cons_ok {
       "Downward+Upward, 10-deg zonal bands, and 10 TM-15 BUG sub-zones conserve total flux"
     } else {
@@ -266,7 +266,7 @@ pub fn audit_ies(
   checks.push({
     name: "tilt_and_unit_consistency",
     passed: tilt_dim_ok,
-    measured: "dim_drift=" + dim_drift.to_string() + " m",
+    measured: "dim_drift=" + format_fixed(dim_drift, 12) + " m",
     threshold: "valid TILT & unit scale drift <= 1e-12 m",
     detail: if tilt_dim_ok {
       "TILT table and feet/meters SI dimensional normalization verified"
