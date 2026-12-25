@@ -1,0 +1,407 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonport/ies"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const DEG_TO_RAD : Double = 0.017453292519943295
+
+pub const FT_TO_METERS : Double = 0.3048
+
+pub const PI : Double = 0x3.243F6A8885A308CA8A54
+
+pub const RAD_TO_DEG : Double = 57.29577951308232
+
+pub fn analyze_ies(IesDocument, tilt_deg? : Double) -> PhotometryMetrics
+
+pub fn analyze_ldt(LdtDocument) -> Result[PhotometryMetrics, PhotometryError]
+
+pub fn audit_ies(IesDocument, config? : AuditConfig) -> IesAuditCertificate
+
+pub fn audit_ldt(LdtDocument, config? : AuditConfig) -> Result[IesAuditCertificate, PhotometryError]
+
+pub fn available_fixtures() -> Array[String]
+
+pub fn compute_illuminance_grid(Array[LuminairePlacement], IlluminanceGridSpec) -> Result[IlluminanceGridResult, PhotometryError]
+
+pub fn compute_point_illuminance(Array[LuminairePlacement], Double, Double, Double) -> Double
+
+pub fn diff_photometry(IesDocument, IesDocument, max_candela_rel_tol? : Double, max_flux_rel_tol? : Double) -> PhotometryDiffReport
+
+pub fn effective_candela_scale(IesDocument, tilt_deg? : Double) -> Double
+
+pub fn fixture_downlight_feet() -> IesDocument
+
+pub fn fixture_downlight_meters() -> IesDocument
+
+pub fn fixture_isotropic_reference() -> IesDocument
+
+pub fn fixture_lambertian_downlight() -> IesDocument
+
+pub fn fixture_office_panel_ldt() -> LdtDocument
+
+pub fn fixture_pendant_tilt_include() -> IesDocument
+
+pub fn fixture_roadway_asymmetric() -> IesDocument
+
+pub fn fold_horizontal_angle(HorizontalSymmetry, Double) -> Double
+
+pub fn generate_fixture_ies(String) -> Result[IesDocument, PhotometryError]
+
+pub fn ies_to_ldt(IesDocument) -> Result[LdtDocument, PhotometryError]
+
+pub fn interpolate_tilt_factor(TiltData, Double) -> Double
+
+pub fn ldt_to_ies(LdtDocument) -> Result[IesDocument, PhotometryError]
+
+pub fn parse_ies(String) -> Result[IesDocument, PhotometryError]
+
+pub fn parse_ldt(String) -> Result[LdtDocument, PhotometryError]
+
+pub fn render_isolux_svg(IlluminanceGridResult, title? : String) -> String
+
+pub fn render_polar_svg(IesDocument, PhotometryMetrics, IesAuditCertificate, title? : String) -> String
+
+pub fn render_report_html(IesDocument, PhotometryMetrics, IesAuditCertificate, grid? : IlluminanceGridResult?, title? : String) -> String
+
+pub fn sample_candela(IesDocument, Double, Double, tilt_deg? : Double) -> Double
+
+pub fn serialize_ies(IesDocument) -> String
+
+pub fn serialize_ldt(LdtDocument) -> String
+
+pub fn sha256_bytes_hex(Bytes) -> String
+
+pub fn sha256_string_hex(String) -> String
+
+pub fn zonal_flux_ies(IesDocument, Double, Double, c_low_deg? : Double, c_high_deg? : Double, tilt_deg? : Double) -> Double
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct AuditCheck {
+  name : String
+  passed : Bool
+  measured : String
+  threshold : String
+  detail : String
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct AuditConfig {
+  min_lor_pct : Double
+  max_lor_pct : Double
+  min_efficacy_lm_per_w : Double
+  max_closure_rel_err : Double
+  max_ldt_header_drift_pct : Double
+}
+pub fn AuditConfig::default() -> Self
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct BugRating {
+  fl_lumens : Double
+  fm_lumens : Double
+  fh_lumens : Double
+  fvh_lumens : Double
+  bl_lumens : Double
+  bm_lumens : Double
+  bh_lumens : Double
+  bvh_lumens : Double
+  ul_lumens : Double
+  uh_lumens : Double
+  total_bug_lumens : Double
+  b_rating : Int32
+  u_rating : Int32
+  g_rating : Int32
+  rating_string : String
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct CieFluxCode {
+  n1 : Double
+  n2 : Double
+  n3 : Double
+  n4 : Double
+  n5 : Double
+  code_string : String
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum HorizontalSymmetry {
+  AxialSymmetric
+  QuadrantSymmetric
+  Bilateral0To180
+  Bilateral90To270
+  FullAsymmetric
+  LateralHalfSymmetric
+  LateralFull
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct IesAuditCertificate {
+  certified : Bool
+  format : String
+  luminaire_name : String
+  canonical_sha256_hex : String
+  passed_checks : Int32
+  total_checks : Int32
+  total_lumens : Double
+  lor_pct : Double
+  dff_pct : Double
+  efficacy_lm_per_w : Double
+  peak_candela : Double
+  bug_rating : String
+  checks : Array[AuditCheck]
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct IesDocument {
+  version : IesVersion
+  keywords : Array[IesKeyword]
+  tilt : TiltData
+  num_lamps : Int32
+  lumens_per_lamp : Double
+  candela_multiplier : Double
+  photometric_type : PhotometricType
+  units_type : UnitsType
+  width_raw : Double
+  length_raw : Double
+  height_raw : Double
+  width_m : Double
+  length_m : Double
+  height_m : Double
+  ballast_factor : Double
+  ballast_lamp_factor : Double
+  input_watts : Double
+  symmetry : HorizontalSymmetry
+  vertical_angles : Array[Double]
+  horizontal_angles : Array[Double]
+  candela_raw : Array[Array[Double]]
+}
+pub fn IesDocument::display_name(Self) -> String
+pub fn IesDocument::get_keyword(Self, String) -> String?
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct IesKeyword {
+  keyword : String
+  value : String
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum IesVersion {
+  Lm63_1991
+  Lm63_1995
+  Lm63_2002
+  Lm63_2019
+}
+pub fn IesVersion::header_string(Self) -> String
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct IlluminanceGridResult {
+  spec : IlluminanceGridSpec
+  luminaire_count : Int32
+  luminaire_positions : Array[(Double, Double, Double, String)]
+  xs_m : Array[Double]
+  ys_m : Array[Double]
+  lux_grid : Array[Array[Double]]
+  min_lux : Double
+  avg_lux : Double
+  max_lux : Double
+  uniformity_u0 : Double
+  uniformity_ud : Double
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct IlluminanceGridSpec {
+  x_min_m : Double
+  x_max_m : Double
+  y_min_m : Double
+  y_max_m : Double
+  z_plane_m : Double
+  nx : Int32
+  ny : Int32
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct LdtDocument {
+  company_id : String
+  ityp : Int32
+  isym : LdtSymmetry
+  mc : Int32
+  dc : Double
+  ng : Int32
+  dg : Double
+  measurement_report : String
+  luminaire_name : String
+  luminaire_number : String
+  filename : String
+  date_user : String
+  length_mm : Double
+  width_mm : Double
+  height_mm : Double
+  luminous_length_mm : Double
+  luminous_width_mm : Double
+  height_c0_mm : Double
+  height_c90_mm : Double
+  height_c180_mm : Double
+  height_c270_mm : Double
+  dff : Double
+  lorl : Double
+  cff : Double
+  tilt_deg : Double
+  lamp_sets : Array[LdtLampSet]
+  direct_ratios : Array[Double]
+  c_angles : Array[Double]
+  gamma_angles : Array[Double]
+  intensities_cd_per_klm : Array[Array[Double]]
+}
+pub fn LdtDocument::total_lamp_lumens(Self) -> Double
+pub fn LdtDocument::total_watts(Self) -> Double
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct LdtLampSet {
+  num_lamps : Int32
+  lamp_type : String
+  total_luminous_flux : Double
+  color_appearance : String
+  color_rendering : String
+  wattage_including_ballast : Double
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum LdtSymmetry {
+  NoSymmetry
+  VerticalAxis
+  PlaneC0C180
+  PlaneC90C270
+  QuadrantC0C90
+}
+pub fn LdtSymmetry::code(Self) -> Int32
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct LuminairePlacement {
+  label : String
+  doc : IesDocument
+  x_m : Double
+  y_m : Double
+  z_m : Double
+  yaw_deg : Double
+  maintenance_factor : Double
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum PhotometricType {
+  TypeC
+  TypeB
+  TypeA
+}
+pub fn PhotometricType::code(Self) -> Int32
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct PhotometryDiffReport {
+  within_tolerance : Bool
+  sample_points : Int32
+  candela_max_abs_diff : Double
+  candela_max_rel_diff : Double
+  candela_rms_diff : Double
+  flux_a_lumens : Double
+  flux_b_lumens : Double
+  flux_abs_diff : Double
+  flux_rel_diff : Double
+  downward_flux_diff : Double
+  upward_flux_diff : Double
+  beam_angle_c0_diff_deg : Double
+  beam_angle_c90_diff_deg : Double
+  bug_rating_a : String
+  bug_rating_b : String
+  bug_changed : Bool
+  max_candela_rel_tol : Double
+  max_flux_rel_tol : Double
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum PhotometryError {
+  EmptyInput
+  InvalidHeader(Int32, String)
+  InvalidKeywordLine(Int32, String)
+  MissingTiltDirective(Int32)
+  UnsupportedExternalTilt(Int32, String)
+  InvalidTilt(Int32, String)
+  InvalidNumber(Int32, String, String)
+  InvalidParameter(Int32, String, String)
+  InvalidPhotometricType(Int32, Int32)
+  InvalidUnitsType(Int32, Int32)
+  InvalidAngles(Int32, String, String)
+  InvalidHorizontalSymmetry(Int32, String)
+  NegativeCandela(Int32, Int32, Int32, Double)
+  TruncatedData(Int32, Int32, Int32)
+  UnexpectedTrailingData(Int32, String)
+  UnsupportedConversion(String)
+  InvalidGridSpec(String)
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct PhotometryMetrics {
+  total_lumens : Double
+  downward_lumens : Double
+  upward_lumens : Double
+  nominal_lamp_lumens : Double
+  is_absolute_photometry : Bool
+  dff_pct : Double
+  uff_pct : Double
+  dlor_pct : Double
+  ulor_pct : Double
+  lor_pct : Double
+  input_watts : Double
+  efficacy_lm_per_w : Double
+  peak_candela : Double
+  peak_vertical_deg : Double
+  peak_horizontal_deg : Double
+  nadir_candela : Double
+  beam_angle_c0_deg : Double
+  beam_angle_c90_deg : Double
+  field_angle_c0_deg : Double
+  field_angle_c90_deg : Double
+  spacing_criterion_c0 : Double
+  spacing_criterion_c90 : Double
+  cie_flux_code : CieFluxCode
+  bug_rating : BugRating
+  zonal_10deg : Array[ZonalFlux]
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum TiltData {
+  None
+  Include(TiltInclude)
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct TiltInclude {
+  lamp_to_luminaire_geometry : Int32
+  angles : Array[Double]
+  multiplying_factors : Array[Double]
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum UnitsType {
+  Feet
+  Meters
+}
+pub fn UnitsType::code(Self) -> Int32
+pub fn UnitsType::to_meters_factor(Self) -> Double
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct ZonalFlux {
+  gamma_low_deg : Double
+  gamma_high_deg : Double
+  lumens : Double
+  pct_of_total : Double
+}
+
+// Type aliases
+
+// Traits
