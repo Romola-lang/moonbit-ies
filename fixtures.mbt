@@ -353,7 +353,7 @@ pub fn fixture_office_panel_ldt() -> LdtDocument {
         } else {
           1.0
         }
-        375.0 * cg * (0.85 + 0.15 * cg) * prism * mod_c
+        320.0 * cg * (0.85 + 0.15 * cg) * prism * mod_c
       }
     })
   })
