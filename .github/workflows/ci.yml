@@ -60,6 +60,9 @@ jobs:
           moon build --target wasm-gc --release --deny-warn
           moon build --target native --release --deny-warn
 
+      - name: Benchmark Release cmd/audit_suite across JS, Wasm-GC, and Native
+        run: python3 tools/bench_perf.py
+
       - name: Verify Mooncakes package archive and 9 adversarial mutants
         run: |
           moon package --list

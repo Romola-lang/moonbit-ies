@@ -3,7 +3,7 @@
 Clean-room pure MoonBit 1.0 industrial photometric codec, spherical luminous flux integrator, IES TM-15 BUG & CIE flux classifier, horizontal illuminance grid engine, audit certificate verifier, and Polar / Iso-Lux SVG & offline HTML5 datasheet visualizer for **ANSI/IESNA LM-63 (`.ies`)** and **European EULUMDAT (`.ldt`)**.
 
 - **Zero C FFI, Zero Third-Party Runtime Dependencies**: depends solely on `moonbitlang/core`.
-- **3-Backend Parity**: verified identically on **JavaScript (`js`)**, **WebAssembly GC (`wasm-gc`)**, and **Native (`native`)** with `moonc >= 1.0.0-rc1` and `--deny-warn`.
+- **3-Backend Parity**: verified identically on **JavaScript (`js`)**, **WebAssembly GC (`wasm-gc`)**, and **Native (`native`)** with `moonc >= 1.0.0-rc1` (verified on `moonc v1.0.0-rc3+59b6157b9`) and `--deny-warn`.
 - **Fail-Closed Engineering**: 1-based line-numbered error diagnostics, zero silent ignoring of semantic tokens (`TILT=<file>`, `units_type`, `photometric_type`, symmetry spans), and strict physical unit invariance (`0.00e+00 m` feet-vs-meters drift).
 - **Independent SciPy Oracle Verified**: spherical quadrature matches Python 3 + SciPy `scipy.integrate.quad` to **`1.94e-15`** max relative error across all 7 fixtures, and point-by-point illuminance grids match to **`1.07e-14 lx`**.
 
@@ -81,6 +81,7 @@ node tools/ies.cjs render-html --out report.html examples/roadway_asymmetric.ies
 
 ```bash
 python tools/check-moonc-version.py
+python tools/bench_perf.py
 moon package --list && python tools/ci-package.py
 python tools/ci-consumers.py
 python tools/ci-public-consumer.py

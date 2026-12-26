@@ -6,13 +6,14 @@ This document records the measured verification evidence for **`moonbit-ies`** (
 
 | Gate | Command | Result |
 |---|---|---|
-| Compiler Version Floor | `python tools/check-moonc-version.py` | **PASS** (`moonc 1.0.0-rc1 >= 1.0.0-rc1`) |
+| Compiler Version Floor | `python tools/check-moonc-version.py` | **PASS** (`moonc v1.0.0-rc3+59b6157b9 >= 1.0.0-rc1`) |
 | Format & Frozen `.mbti` | `moon fmt --check` & `moon info --target wasm-gc` | **PASS** (0 diffs) |
 | Static Typecheck (`--deny-warn`) | `moon check --target all --deny-warn` | **PASS** (0 warnings, 0 errors) |
 | JavaScript Backend Tests | `moon test --target js --deny-warn` | **41 / 41 PASS** (36 unit/boundary/wb + 5 `README.mbt.md` doc-tests) |
 | Wasm-GC Backend Tests | `moon test --target wasm-gc --deny-warn` | **41 / 41 PASS** (36 unit/boundary/wb + 5 `README.mbt.md` doc-tests) |
 | Native Backend Tests | `moon test --target native --deny-warn` | **41 / 41 PASS** (36 unit/boundary/wb + 5 `README.mbt.md` doc-tests) |
 | Release Builds (`--deny-warn`) | `moon build --target {js,wasm-gc,native} --release --deny-warn` | **PASS** (all 3 targets) |
+| Release 3-Backend Benchmark | `python tools/bench_perf.py` | **PASS** (`js`: `270.85 ms`, `wasm-gc`: `74.26 ms`, `native`: `59.47 ms`, 5-run median) |
 | Standalone Public Consumer | `python tools/ci-public-consumer.py` | **PASS** (bit-identical across JS, Wasm-GC, Native; `sha256=a604f83cc7fe0973`, `html=28749B`) |
 | Node.js CLI Contract Suite | `python tools/ci-consumers.py` | **28 / 28 PASS** |
 | Mooncakes Archive & Mutants | `moon package --list` & `python tools/ci-package.py` | **PASS** (real archive valid + **9 / 9** adversarial mutants rejected) |
@@ -51,3 +52,14 @@ Verified across `ies_codec_test.mbt`, `ldt_convert_test.mbt`, `boundaries_test.m
 - Invalid `units_type` (outside `{1, 2}`), `photometric_type` (outside `{1, 2, 3}`), `ISYM` (outside `0..4`), `lumens_per_lamp` (`<= 0` other than `-1`), non-monotonic vertical/horizontal/tilt angles, invalid C-plane symmetry anchors, negative candelas, truncated tables, and unexpected trailing tokens all fail closed with exact 1-based line numbers.
 - Zero-candela / zero-flux fixtures, physically invalid `LOR > 105%`, broken `C=0°` vs `C=360°` closure, EULUMDAT `LORL`/`DFF` header drift, and efficacy threshold violations fail `IesAuditCertificate` (`certified = false`, CLI exit `3`).
 - Strict UTF-8 decoding in `tools/ies.cjs` supports UTF-8 BOM + CRLF/LF while rejecting raw UTF-16 BOM and malformed UTF-8 byte sequences with exit code `2`.
+
+## 5. 3-Backend Release Wall-Clock Performance (`tools/bench_perf.py`)
+
+Measured end-to-end Release execution times of `cmd/audit_suite` (full parse/construction, spherical flux integration, CIE Flux Code, IES TM-15 BUG rating, independent audit certificate, and FIPS 180-4 SHA-256 across all 7 photometric fixtures, 1 warmup + median of 5 runs under `moonc v1.0.0-rc3+59b6157b9`):
+
+| Target Backend | Runtime | 5-Run Median (ms) | Minimum (ms) | Relative Speedup vs JS |
+|---|---|---:|---:|---:|
+| `js` | Node.js v24 | `270.85` | `211.17` | `1.00x` |
+| `wasm-gc` | `moonrun` | `74.26` | `59.05` | `3.65x` |
+| `native` | Compiled executable | `59.47` | `48.26` | `4.55x` |
+

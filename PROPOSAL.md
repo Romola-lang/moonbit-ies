@@ -8,7 +8,7 @@
 
 ## 2. 项目简介
 
-本项目以**完整覆盖 ANSI/IESNA LM-63（1991 / 1995 / 2002 / 2019）与欧洲 EULUMDAT（`.ldt`）核心规范**为工程目标，采用纯 MoonBit 1.0（`moonc >= 1.0.0-rc1`，现代 `moon.mod` + `moon.pkg` DSL，零 C FFI、零第三方运行时依赖，仅依赖 `moonbitlang/core`）净室实现了：
+本项目以**完整覆盖 ANSI/IESNA LM-63（1991 / 1995 / 2002 / 2019）与欧洲 EULUMDAT（`.ldt`）核心规范**为工程目标，采用纯 MoonBit 1.0（`moonc >= 1.0.0-rc1`，已于 **`moonc v1.0.0-rc3+59b6157b9`** 全量验证，现代 `moon.mod` + `moon.pkg` DSL，零 C FFI、零第三方运行时依赖，仅依赖 `moonbitlang/core`）净室实现了：
 
 1. **严格失败闭环（Fail-Closed）`.ies` / `.ldt` 双标准编解码与无损双向互转**：完整支持 LM-63 四代版本头、全部关键字元数据、`TILT=NONE` 与 `TILT=INCLUDE`（外部 `TILT=<filename>` 显式诊断拒绝）、绝对光度（`lumens_per_lamp = -1`）、C/B/A 三类光度坐标系、英尺/米物理单位归一（`< 1e-12 m` 单位不变性）、全部 5 种水平对称约定以及 EULUMDAT 全 26+ 头记录（`ISYM=0..4`、多灯组、10 项直接比、`cd/klm`）。
 2. **精确球面光通量积分与工程光学指标引擎**：采用分段线性解析立体角积分 $\Phi = \int_0^{2\pi}\int_0^\pi I(\gamma, C)\sin\gamma\,d\gamma\,dC$，输出总/下射/上射光通量、DFF/UFF/LOR/DLOR/ULOR、光效（lm/W）、光束角（50%）/视场角（10%）、距高比（SC）、CIE 光通量编码（`N1..N5`）与 IES TM-15 BUG 10 分区评级。
@@ -104,7 +104,7 @@
 | `audit.mbt` | 独立守恒审计 `audit_ies` / `audit_ldt`（含零通量拒绝、半球/环带/BUG 三重守恒、C0/C360 闭合、LOR 物理界限、LDT 头一致校验、光效门禁）与快照回归 `diff_photometry` | 全部负面用例准确拒绝，不吞没任何子错误 |
 | `viz.mbt` | 零依赖纯 MoonBit `render_polar_svg`（C0–C180 & C90–C270 极坐标曲线）、`render_isolux_svg`（2D 等照度热力图）、`render_report_html`（离线 HTML5 规格书） | 三后端输出字节级一致（`public_consumer` HTML `28749B` 三端完全相同） |
 | `fixtures.mbt` + `cmd/*` + `examples/public_consumer` | 7 个原创算例、`cmd/main`、`cmd/audit_suite`、`cmd/render_polar`、`cmd/render_report` 及独立外部消费端 | `moon test` 三后端 **41/41 PASS**（36 单元测试 + 5 `README.mbt.md` 文档测试）；`tools/ci-public-consumer.py` 三后端完全一致 |
-| `js/` + `tools/ies.cjs` + CI 工具 | CJS 导出、`tools/ies.cjs` 8 大子命令（支持 `--stdin`、`-`、`--out --exclusive` 原子写、严格 UTF-8、退出码 `0/2/3`）、`tools/ci-consumers.py`、`tools/ci-package.py`、`verification/verify_oracle.py` | **28/28** CLI 契约测试通过；**9/9** 恶意篡改压缩包变异体全部拦截 |
+| `js/` + `tools/ies.cjs` + CI 工具 | CJS 导出、`tools/ies.cjs` 8 大子命令（支持 `--stdin`、`-`、`--out --exclusive` 原子写、严格 UTF-8、退出码 `0/2/3`）、`tools/bench_perf.py`、`tools/ci-consumers.py`、`tools/ci-package.py`、`verification/verify_oracle.py` | **28/28** CLI 契约测试通过；**9/9** 恶意篡改压缩包变异体全部拦截；Release 端到端 5 次中位耗时（`cmd/audit_suite` 7 算例）：`js 270.85 ms` / `wasm-gc 74.26 ms` / `native 59.47 ms` |
 
 ### 5.2 规范外非目标边界（Out-of-Spec Non-Goals）
 
@@ -140,4 +140,4 @@
 
 - **GitHub 仓库（预提交地址）**：`https://github.com/moonport/moonbit-ies`
 - **Mooncakes 包发布状态（如实声明）**：当前 `moon.mod` 中的 `moonport/ies@0.1.0` 为**本地预提交占位命名空间**，尚未发布至 `mooncakes.io`（因此本文档不提前宣称 `moon add` 已可用）；待绑定正式个人/组织 GitHub 与 `mooncakes.io` 账号并推送后，将通过 `moon package --list` 与 `moon publish` 正式发布确切版本至 `mooncakes.io` 并完成实发校验。
-- **提交记录与 CI 覆盖**：仓库按工程阶段拆分为 **10 次清晰可追溯的阶段性提交**（脚手架与 OSI 许可 → 核心类型/SHA-256/LM-63 编解码 → 球面积分与 EULUMDAT 双向互转 → 照度/审计/SVG+HTML 引擎 → 完整测试集 → 示例与外部消费端 → Node CJS 与 CLI → CI/打包/SciPy 对照脚本 → README 与 VALIDATION → PROPOSAL 申报文档）；`.github/workflows/ci.yml` 全量覆盖 `moonc >= 1.0.0-rc1` 版本门禁、`moon fmt --check`、`.mbti` 冻结比对、`moon check --target all --deny-warn`、三后端 41 项测试与发布构建、9 变异体打包门禁、28 项 CLI 契约测试、三后端独立消费端验证以及独立 Python+SciPy 数值对照验证。
+- **提交记录与 CI 覆盖**：仓库按工程阶段拆分为 **11 次清晰可追溯的阶段性提交**（脚手架与 OSI 许可 → 核心类型/SHA-256/LM-63 编解码 → 球面积分与 EULUMDAT 双向互转 → 照度/审计/SVG+HTML 引擎 → 完整测试集 → 示例与外部消费端 → Node CJS 与 CLI → CI/打包/SciPy 对照脚本 → README 与 VALIDATION → PROPOSAL 申报文档 → `moonc v1.0.0-rc3` 兼容升级与三后端 Release 性能基准）；`.github/workflows/ci.yml` 全量覆盖 `moonc >= 1.0.0-rc1` 版本门禁、`moon fmt --check`、`.mbti` 冻结比对、`moon check --target all --deny-warn`、三后端 41 项测试与发布构建、三后端 Release 性能基准（`tools/bench_perf.py`）、9 变异体打包门禁、28 项 CLI 契约测试、三后端独立消费端验证以及独立 Python+SciPy 数值对照验证。
