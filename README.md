@@ -7,7 +7,7 @@ Clean-room pure MoonBit 1.0 industrial photometric codec, spherical luminous flu
 - **Fail-Closed Engineering**: 1-based line-numbered error diagnostics, zero silent ignoring of semantic tokens (`TILT=<file>`, `units_type`, `photometric_type`, symmetry spans), and strict physical unit invariance (`0.00e+00 m` feet-vs-meters drift).
 - **Independent SciPy Oracle Verified**: spherical quadrature matches Python 3 + SciPy `scipy.integrate.quad` to **`1.94e-15`** max relative error across all 7 fixtures, and point-by-point illuminance grids match to **`1.07e-14 lx`**.
 
-> **Publication Status Notice**: `Romola-lang/ies@0.1.0` is bound to the official `Romola-lang` namespace and passes local `moon package --list` verification; live `mooncakes.io` publication follows GitHub Actions CI verification.
+> **Live Mooncakes Release & Green CI**: Published live on `mooncakes.io` as [`Romola-lang/ies@0.1.0`](https://mooncakes.io/docs/Romola-lang/ies) (`moon add Romola-lang/ies@0.1.0`, HTTP 200) with all 18 GitHub Actions CI steps passing green ([Run `52289125330`](https://github.com/Romola-lang/moonbit-ies/actions/runs/52289125330)).
 
 ## Normative Standards & Capabilities
 
