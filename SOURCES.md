@@ -1,6 +1,6 @@
 # Provenance & Licensing Audit (`SOURCES.md`)
 
-Every file, normative formula, and test fixture in `moonbit-ies` (`moonport/ies@0.1.0`) is classified under a strict 3-tier legal provenance model. No proprietary vendor `.ies` or `.ldt` files, no third-party code, and no GPL/LGPL assets are copied or bundled.
+Every file, normative formula, and test fixture in `moonbit-ies` (`Romola-lang/ies@0.1.0`) is classified under a strict 3-tier legal provenance model. No proprietary vendor `.ies` or `.ldt` files, no third-party code, and no GPL/LGPL assets are copied or bundled.
 
 ## 3-Tier Provenance Table
 

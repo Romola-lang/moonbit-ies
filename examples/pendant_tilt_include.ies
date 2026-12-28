@@ -2,7 +2,7 @@ IESNA:LM-63-1995
 [TEST] MOONIES-PEND-004
 [TESTLAB] MoonBit Photometry Reference Lab
 [ISSUEDATE] 2026-12-25
-[MANUFAC] moonport/ies
+[MANUFAC] Romola-lang/ies
 [LUMCAT] PEND-DI-1200-TILT
 [LUMINAIRE] Architectural Direct/Indirect Linear Pendant (TILT=INCLUDE)
 [LAMP] Dual Linear High-Output 3500K

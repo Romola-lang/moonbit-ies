@@ -1,5 +1,5 @@
 import {
-  "moonport/ies",
+  "Romola-lang/ies",
 }
 
 pkgtype(kind: "executable")

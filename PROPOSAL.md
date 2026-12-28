@@ -1,8 +1,8 @@
-# MoonBit 开源大赛项目申报说明：`moonbit-ies`（`moonport/ies@0.1.0`）
+# MoonBit 开源大赛项目申报说明：`moonbit-ies`（`Romola-lang/ies@0.1.0`）
 
 ## 1. 项目名称
 
-**`moonbit-ies`（`moonport/ies@0.1.0`）** — 纯 MoonBit 1.0 工业级 **ANSI/IESNA LM-63（`.ies`）与欧洲 EULUMDAT（`.ldt`）** 光度编解码器、球面光通量积分审计器、水平照度网格引擎与配光极坐标/等照度可视化库。
+**`moonbit-ies`（`Romola-lang/ies@0.1.0`）** — 纯 MoonBit 1.0 工业级 **ANSI/IESNA LM-63（`.ies`）与欧洲 EULUMDAT（`.ldt`）** 光度编解码器、球面光通量积分审计器、水平照度网格引擎与配光极坐标/等照度可视化库。
 
 ---
 
@@ -29,16 +29,16 @@
 - 独立物理守恒审计门禁 `audit_ies` / `audit_ldt` 与版本回归比较器 `diff_photometry`；
 - 随库附带 7 份覆盖解析基准与典型工业构型的原创合成/工程测试算例（`examples/isotropic_reference.ies`、`examples/lambertian_downlight.ies`、`examples/roadway_asymmetric.ies`、`examples/pendant_tilt_include.ies`、`examples/downlight_feet.ies`、`examples/downlight_meters.ies`、`examples/office_panel.ldt`）。
 
-### 3.2 带日期的生态查重结论与相邻包对比（2026-12-25）
+### 3.2 带日期的生态查重结论与相邻包对比（2026-12-28）
 
-于 **2026-12-25** 对 `mooncakes.io` 全量索引（共 **4,130** 个已发布包）及 GitHub `language:MoonBit` 实时检索开展概念与同义词级别查重，检索词涵盖 `ies, iesna, ldt, eulumdat, photometry, candela, luminaire, lm-63, goniophotometer`。检索结果：**`mooncakes.io` 上对应光度/配光 `.ies`/`.ldt` 包数量为 0，GitHub `language:MoonBit` 同类包数量为 0**。
+于 **2026-12-28** 对 `mooncakes.io` 全量索引（共 **4,936** 个已发布包）及 GitHub `language:MoonBit` 实时检索开展概念与同义词级别查重，检索词涵盖 `ies, iesna, ldt, eulumdat, photometry, candela, luminaire, lm-63, goniophotometer`。检索结果：**`mooncakes.io` 上对应光度/配光 `.ies`/`.ldt` 包数量为 0，GitHub `language:MoonBit` 同类包数量为 0**。
 
 下表列出当前 Mooncakes 生态中概念最相邻的光学、色彩与光谱相关包，明确工程边界与互补协同关系：
 
-| 相邻 Mooncakes 包（版本） | 既有定位与核心能力 | 与 `moonport/ies@0.1.0` 的本质差异 | 潜在生态衔接与协同方向 |
+| 相邻 Mooncakes 包（版本） | 既有定位与核心能力 | 与 `Romola-lang/ies@0.1.0` 的本质差异 | 潜在生态衔接与协同方向 |
 |---|---|---|---|
-| `3azy666-ship-it/optics@0.3.1` | Zemax `.zmx` 序列成像镜头光线追迹、赛德尔像差与衍射 MTF 分析 | 聚焦近场/成像光学镜头设计；不解析 `.ies`/`.ldt` 远场灯具分布光度表，不计算球面光通量、TM-15 BUG 或工作面照度网格 | 光学透镜二次配光完成后，可将远场配光导出为 `.ies`/`.ldt` 交由 `moonport/ies` 执行灯具级光通量审计与照度仿真 |
-| `moonbitstack/moonrgba@0.2.1` | CSS / sRGB / Oklab 色彩空间转换与调色操作 | 聚焦颜色表示与混合；不包含分布光度计坎德拉矩阵、立体角积分或灯具物理照度计算 | 在 Web/Wasm 建筑照明可视化前端中结合 `moonrgba` 色温/伪彩映射与 `moonport/ies` 照度网格生成定制渲染图层 |
+| `3azy666-ship-it/optics@0.3.1` | Zemax `.zmx` 序列成像镜头光线追迹、赛德尔像差与衍射 MTF 分析 | 聚焦近场/成像光学镜头设计；不解析 `.ies`/`.ldt` 远场灯具分布光度表，不计算球面光通量、TM-15 BUG 或工作面照度网格 | 光学透镜二次配光完成后，可将远场配光导出为 `.ies`/`.ldt` 交由 `Romola-lang/ies` 执行灯具级光通量审计与照度仿真 |
+| `moonbitstack/moonrgba@0.2.1` | CSS / sRGB / Oklab 色彩空间转换与调色操作 | 聚焦颜色表示与混合；不包含分布光度计坎德拉矩阵、立体角积分或灯具物理照度计算 | 在 Web/Wasm 建筑照明可视化前端中结合 `moonrgba` 色温/伪彩映射与 `Romola-lang/ies` 照度网格生成定制渲染图层 |
 | `Qjoy127/moonspectralprep@0.2.0` | 实验室光谱预处理（基线校正、平滑、导数与归一化） | 处理一维波长-吸光度/反射率光谱信号；不涉及二维球面角度 $(\gamma, C)$ 配光分布及建筑照明规范 | 光源光谱功率分布（SPD）预处理与空间配光文件审计在 LED 质检平台中形成上下游互补 |
 | `zbhzs1/moonjcamp@0.4.0` | IUPAC JCAMP-DX 化学/物理光谱数据格式解析 | 面向化学分析仪器光谱交换格式；与照明工程 ANSI/IESNA LM-63 / EULUMDAT 及水平照度建模属于不同标准体系 | 同为科学仪器工业文本格式纯 MoonBit 净室解析库，共同完善 MoonBit 科学工程标准生态 |
 
@@ -138,6 +138,6 @@
 
 ## 8. GitHub 仓库、Mooncakes 包与提交记录
 
-- **GitHub 仓库（预提交地址）**：`https://github.com/moonport/moonbit-ies`
-- **Mooncakes 包发布状态（如实声明）**：当前 `moon.mod` 中的 `moonport/ies@0.1.0` 为**本地预提交占位命名空间**，尚未发布至 `mooncakes.io`（因此本文档不提前宣称 `moon add` 已可用）；待绑定正式个人/组织 GitHub 与 `mooncakes.io` 账号并推送后，将通过 `moon package --list` 与 `moon publish` 正式发布确切版本至 `mooncakes.io` 并完成实发校验。
-- **提交记录与 CI 覆盖**：仓库按工程阶段拆分为 **11 次清晰可追溯的阶段性提交**（脚手架与 OSI 许可 → 核心类型/SHA-256/LM-63 编解码 → 球面积分与 EULUMDAT 双向互转 → 照度/审计/SVG+HTML 引擎 → 完整测试集 → 示例与外部消费端 → Node CJS 与 CLI → CI/打包/SciPy 对照脚本 → README 与 VALIDATION → PROPOSAL 申报文档 → `moonc v1.0.0-rc3` 兼容升级与三后端 Release 性能基准）；`.github/workflows/ci.yml` 全量覆盖 `moonc >= 1.0.0-rc1` 版本门禁、`moon fmt --check`、`.mbti` 冻结比对、`moon check --target all --deny-warn`、三后端 41 项测试与发布构建、三后端 Release 性能基准（`tools/bench_perf.py`）、9 变异体打包门禁、28 项 CLI 契约测试、三后端独立消费端验证以及独立 Python+SciPy 数值对照验证。
+- **GitHub 仓库**：`https://github.com/Romola-lang/moonbit-ies`
+- **Mooncakes 包发布状态（如实声明）**：已完成正式命名空间 `Romola-lang/ies@0.1.0` 绑定与本地 `moon package --list` / 9 变异体打包验证，当前尚未发布至 `mooncakes.io`（因此本文档暂不提前宣称 `moon add` 已可用）；待推送 GitHub 并确认 Actions CI 全绿后，将立即通过 `moon publish` 正式发布确切版本至 `mooncakes.io` 并完成实发校验。
+- **提交记录与 CI 覆盖**：仓库按工程阶段拆分为 **12 次清晰可追溯的阶段性提交**（脚手架与 OSI 许可 → 核心类型/SHA-256/LM-63 编解码 → 球面积分与 EULUMDAT 双向互转 → 照度/审计/SVG+HTML 引擎 → 完整测试集 → 示例与外部消费端 → Node CJS 与 CLI → CI/打包/SciPy 对照脚本 → README 与 VALIDATION → PROPOSAL 申报文档 → `moonc v1.0.0-rc3` 兼容升级与三后端 Release 性能基准 → 正式命名空间 `Romola-lang/ies` 与仓库地址绑定）；`.github/workflows/ci.yml` 全量覆盖 `moonc >= 1.0.0-rc1` 版本门禁、`moon fmt --check`、`.mbti` 冻结比对、`moon check --target all --deny-warn`、三后端 41 项测试与发布构建、三后端 Release 性能基准（`tools/bench_perf.py`）、9 变异体打包门禁、28 项 CLI 契约测试、三后端独立消费端验证以及独立 Python+SciPy 数值对照验证。

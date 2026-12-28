@@ -25,7 +25,7 @@ pub fn fixture_isotropic_reference() -> IesDocument {
       { keyword: "TEST", value: "MOONIES-REF-ISO-001", },
       { keyword: "TESTLAB", value: "MoonBit Photometry Reference Lab", },
       { keyword: "ISSUEDATE", value: "2026-12-25", },
-      { keyword: "MANUFAC", value: "moonport/ies", },
+      { keyword: "MANUFAC", value: "Romola-lang/ies", },
       { keyword: "LUMCAT", value: "REF-ISO-100CD", },
       {
         keyword: "LUMINAIRE",
@@ -73,7 +73,7 @@ pub fn fixture_lambertian_downlight() -> IesDocument {
       { keyword: "TEST", value: "MOONIES-REF-LAMB-002", },
       { keyword: "TESTLAB", value: "MoonBit Photometry Reference Lab", },
       { keyword: "ISSUEDATE", value: "2026-12-25", },
-      { keyword: "MANUFAC", value: "moonport/ies", },
+      { keyword: "MANUFAC", value: "Romola-lang/ies", },
       { keyword: "LUMCAT", value: "REF-LAMB-1000CD", },
       {
         keyword: "LUMINAIRE",
@@ -155,7 +155,7 @@ pub fn fixture_roadway_asymmetric() -> IesDocument {
       { keyword: "TEST", value: "MOONIES-ROAD-003", },
       { keyword: "TESTLAB", value: "MoonBit Photometry Reference Lab", },
       { keyword: "ISSUEDATE", value: "2026-12-25", },
-      { keyword: "MANUFAC", value: "moonport/ies", },
+      { keyword: "MANUFAC", value: "Romola-lang/ies", },
       { keyword: "LUMCAT", value: "ROAD-T3-LED-95W", },
       {
         keyword: "LUMINAIRE",
@@ -218,7 +218,7 @@ pub fn fixture_pendant_tilt_include() -> IesDocument {
       { keyword: "TEST", value: "MOONIES-PEND-004", },
       { keyword: "TESTLAB", value: "MoonBit Photometry Reference Lab", },
       { keyword: "ISSUEDATE", value: "2026-12-25", },
-      { keyword: "MANUFAC", value: "moonport/ies", },
+      { keyword: "MANUFAC", value: "Romola-lang/ies", },
       { keyword: "LUMCAT", value: "PEND-DI-1200-TILT", },
       {
         keyword: "LUMINAIRE",
@@ -277,7 +277,7 @@ pub fn fixture_downlight_feet() -> IesDocument {
       { keyword: "TEST", value: "MOONIES-UNIT-FT-005", },
       { keyword: "TESTLAB", value: "MoonBit Photometry Reference Lab", },
       { keyword: "ISSUEDATE", value: "2026-12-25", },
-      { keyword: "MANUFAC", value: "moonport/ies", },
+      { keyword: "MANUFAC", value: "Romola-lang/ies", },
       { keyword: "LUMCAT", value: "TROF-2X4-QUAD", },
       {
         keyword: "LUMINAIRE",
@@ -317,7 +317,7 @@ pub fn fixture_downlight_meters() -> IesDocument {
       { keyword: "TEST", value: "MOONIES-UNIT-M-006", },
       { keyword: "TESTLAB", value: "MoonBit Photometry Reference Lab", },
       { keyword: "ISSUEDATE", value: "2026-12-25", },
-      { keyword: "MANUFAC", value: "moonport/ies", },
+      { keyword: "MANUFAC", value: "Romola-lang/ies", },
       { keyword: "LUMCAT", value: "TROF-2X4-QUAD", },
       {
         keyword: "LUMINAIRE",

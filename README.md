@@ -1,4 +1,4 @@
-# moonbit-ies (`moonport/ies@0.1.0`)
+# moonbit-ies (`Romola-lang/ies@0.1.0`)
 
 Clean-room pure MoonBit 1.0 industrial photometric codec, spherical luminous flux integrator, IES TM-15 BUG & CIE flux classifier, horizontal illuminance grid engine, audit certificate verifier, and Polar / Iso-Lux SVG & offline HTML5 datasheet visualizer for **ANSI/IESNA LM-63 (`.ies`)** and **European EULUMDAT (`.ldt`)**.
 
@@ -7,7 +7,7 @@ Clean-room pure MoonBit 1.0 industrial photometric codec, spherical luminous flu
 - **Fail-Closed Engineering**: 1-based line-numbered error diagnostics, zero silent ignoring of semantic tokens (`TILT=<file>`, `units_type`, `photometric_type`, symmetry spans), and strict physical unit invariance (`0.00e+00 m` feet-vs-meters drift).
 - **Independent SciPy Oracle Verified**: spherical quadrature matches Python 3 + SciPy `scipy.integrate.quad` to **`1.94e-15`** max relative error across all 7 fixtures, and point-by-point illuminance grids match to **`1.07e-14 lx`**.
 
-> **Pre-Submission Namespace Notice**: `moonport/ies@0.1.0` is a local pre-submission placeholder namespace not yet published to `mooncakes.io`. Once bound to the publishing account and released via `moon publish`, downstream projects will be able to install it directly from Mooncakes.
+> **Publication Status Notice**: `Romola-lang/ies@0.1.0` is bound to the official `Romola-lang` namespace and passes local `moon package --list` verification; live `mooncakes.io` publication follows GitHub Actions CI verification.
 
 ## Normative Standards & Capabilities
 

@@ -2,7 +2,7 @@ IESNA:LM-63-2002
 [TEST] MOONIES-UNIT-M-006
 [TESTLAB] MoonBit Photometry Reference Lab
 [ISSUEDATE] 2026-12-25
-[MANUFAC] moonport/ies
+[MANUFAC] Romola-lang/ies
 [LUMCAT] TROF-2X4-QUAD
 [LUMINAIRE] Recessed 2x4 Architectural Troffer (SI Meters)
 [LAMP] LED Panel 4000K 4800 lm

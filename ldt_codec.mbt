@@ -801,7 +801,7 @@ pub fn ies_to_ldt(doc : IesDocument) -> Result[LdtDocument, PhotometryError] {
     base_dr * 0.99,
   ]
   Ok({
-    company_id: doc.get_keyword("MANUFAC").unwrap_or("moonport/ies"),
+    company_id: doc.get_keyword("MANUFAC").unwrap_or("Romola-lang/ies"),
     ityp,
     isym,
     mc,

@@ -2,7 +2,7 @@ ANSI/IES LM-63-2019
 [TEST] MOONIES-REF-LAMB-002
 [TESTLAB] MoonBit Photometry Reference Lab
 [ISSUEDATE] 2026-12-25
-[MANUFAC] moonport/ies
+[MANUFAC] Romola-lang/ies
 [LUMCAT] REF-LAMB-1000CD
 [LUMINAIRE] Analytical Lambertian Cosine Downlight (1000 cd nadir)
 [LAMP] Ideal pi*1000 lm Lambertian Emitter

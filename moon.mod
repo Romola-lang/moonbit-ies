@@ -1,10 +1,10 @@
-name = "moonport/ies"
+name = "Romola-lang/ies"
 
 version = "0.1.0"
 
 readme = "README.md"
 
-repository = "https://github.com/moonport/moonbit-ies"
+repository = "https://github.com/Romola-lang/moonbit-ies"
 
 license = "Apache-2.0"
 
