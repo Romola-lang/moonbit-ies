@@ -123,3 +123,47 @@ test "readme audit certificate, polar SVG, and offline HTML datasheet export" {
   assert_true(html.contains(cert.canonical_sha256_hex))
 }
 ```
+
+## 6. UTF-16 Byte Decoding, Type B Floodlight & WebGL/WebGPU Spherical LUT
+
+```mbt check
+///|
+test "readme UTF-16 byte parsing, Type B floodlight, rectangular layout, and WebGL spherical LUT" {
+  let flood = @ies.fixture_floodlight_type_b()
+  let txt = @ies.serialize_ies(flood)
+  let le : Array[Byte] = [b'\xFF', b'\xFE']
+  for i in 0..<txt.length() {
+    let c = txt[i].to_int()
+    le.push((c & 0xFF).to_byte())
+    le.push(((c >> 8) & 0xFF).to_byte())
+  }
+  let parsed = @ies.parse_ies_bytes(Bytes::from_array(le)).unwrap()
+  assert_eq(parsed, flood)
+  assert_true(parsed.display_name().contains("Symmetric Lateral NEMA Flood"))
+
+  let mf = @ies.analyze_ies(parsed)
+  assert_true(mf.beam_angle_c0_deg > 40.0)
+  assert_true(mf.field_angle_c0_deg > mf.beam_angle_c0_deg)
+
+  let lut = @ies.generate_spherical_lut(
+    @ies.fixture_roadway_asymmetric(),
+    24,
+    19,
+  ).unwrap()
+  assert_eq(lut.width, 24)
+  assert_eq(lut.height, 19)
+  assert_true(lut.values[6][6] > 0.0 && lut.values[6][6] <= 1.0)
+
+  let layout = @ies.generate_rectangular_layout(
+    @ies.fixture_downlight_meters(),
+    0.0,
+    6.0,
+    0.0,
+    6.0,
+    2.8,
+    2,
+    2,
+  ).unwrap()
+  assert_eq(layout.length(), 4)
+}
+```

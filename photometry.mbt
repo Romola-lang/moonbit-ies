@@ -157,9 +157,18 @@ pub fn sample_candela(
   if nh == 0 || v.length() == 0 {
     return 0.0
   }
+  let v_eff = match doc.photometric_type {
+    TypeB | TypeA =>
+      if v[0] >= -1.0e-7 {
+        abs_double(vertical_deg)
+      } else {
+        vertical_deg
+      }
+    TypeC => vertical_deg
+  }
   let c_eff = fold_horizontal_angle(doc.symmetry, horizontal_deg)
   if nh == 1 {
-    return interp_1d_zero_outside(v, doc.candela_raw[0], vertical_deg) * scale
+    return interp_1d_zero_outside(v, doc.candela_raw[0], v_eff) * scale
   }
   match doc.symmetry {
     FullAsymmetric => {
@@ -168,12 +177,8 @@ pub fn sample_candela(
       if c_eff >= last_h && last_h < 360.0 - 1.0e-7 {
         let span = 360.0 - last_h
         let t = (c_eff - last_h) / span
-        let i0 = interp_1d_zero_outside(
-          v,
-          doc.candela_raw[nh - 1],
-          vertical_deg,
-        )
-        let i1 = interp_1d_zero_outside(v, doc.candela_raw[0], vertical_deg)
+        let i0 = interp_1d_zero_outside(v, doc.candela_raw[nh - 1], v_eff)
+        let i1 = interp_1d_zero_outside(v, doc.candela_raw[0], v_eff)
         return (i0 + t * (i1 - i0)) * scale
       }
     }
@@ -184,11 +189,10 @@ pub fn sample_candela(
     _ => ()
   }
   if c_eff <= h[0] {
-    return interp_1d_zero_outside(v, doc.candela_raw[0], vertical_deg) * scale
+    return interp_1d_zero_outside(v, doc.candela_raw[0], v_eff) * scale
   }
   if c_eff >= h[nh - 1] {
-    return interp_1d_zero_outside(v, doc.candela_raw[nh - 1], vertical_deg) *
-      scale
+    return interp_1d_zero_outside(v, doc.candela_raw[nh - 1], v_eff) * scale
   }
   let mut lo = 0
   let mut hi = nh - 1
@@ -202,8 +206,8 @@ pub fn sample_candela(
   }
   let span = h[hi] - h[lo]
   let t = if span <= 0.0 { 0.0 } else { (c_eff - h[lo]) / span }
-  let i0 = interp_1d_zero_outside(v, doc.candela_raw[lo], vertical_deg)
-  let i1 = interp_1d_zero_outside(v, doc.candela_raw[hi], vertical_deg)
+  let i0 = interp_1d_zero_outside(v, doc.candela_raw[lo], v_eff)
+  let i1 = interp_1d_zero_outside(v, doc.candela_raw[hi], v_eff)
   (i0 + t * (i1 - i0)) * scale
 }
 
@@ -457,7 +461,8 @@ fn integrate_type_c_zone(
 }
 
 ///|
-/// Exact luminous flux integration for Type B / Type A floodlight photometry (`dOmega = cos(a) da db`).
+/// Exact luminous flux integration for Type B / Type A floodlight photometry (`dOmega = cos(a) da db`),
+/// accounting for both lateral half-symmetry (`H in [0, 90]`) and vertical half-symmetry (`V in [0, 90]`).
 fn integrate_type_ab_total(doc : IesDocument, tilt_deg : Double) -> Double {
   let scale = effective_candela_scale(doc, tilt_deg~)
   let h = doc.horizontal_angles
@@ -467,10 +472,11 @@ fn integrate_type_ab_total(doc : IesDocument, tilt_deg : Double) -> Double {
   if nh < 2 || nv < 2 {
     return 0.0
   }
-  let sym_mult = match doc.symmetry {
+  let h_sym_mult = match doc.symmetry {
     LateralHalfSymmetric => 2.0
     _ => 1.0
   }
+  let v_sym_mult = if v[0] >= -1.0e-7 && v[nv - 1] > 0.0 { 2.0 } else { 1.0 }
   let mut total = 0.0
   for j in 0..<(nh - 1) {
     let dh_rad = (h[j + 1] - h[j]) * DEG_TO_RAD
@@ -489,7 +495,72 @@ fn integrate_type_ab_total(doc : IesDocument, tilt_deg : Double) -> Double {
         )
     }
   }
-  total * sym_mult
+  total * h_sym_mult * v_sym_mult
+}
+
+///|
+/// Compute included angular spread across `[-90°, 90°]` around `peak_coord` for Type B/A floodlight
+/// beam (50% peak) or field (10% peak) classification along horizontal (`is_horizontal=true`) or vertical axis.
+fn compute_ab_spread(
+  doc : IesDocument,
+  is_horizontal : Bool,
+  fixed_angle : Double,
+  peak_coord : Double,
+  threshold : Double,
+  tilt_deg : Double,
+) -> Double {
+  if threshold <= 0.0 {
+    return 0.0
+  }
+  fn eval(coord : Double) -> Double {
+    if is_horizontal {
+      sample_candela(doc, fixed_angle, coord, tilt_deg~)
+    } else {
+      sample_candela(doc, coord, fixed_angle, tilt_deg~)
+    }
+  }
+
+  let step = 0.25
+  // Walk positive side from peak_coord toward +90°
+  let mut pos_edge = 90.0
+  let mut prev_a = peak_coord
+  let mut prev_v = eval(peak_coord)
+  if prev_v < threshold {
+    return 0.0
+  }
+  let mut cur = peak_coord + step
+  while cur <= 90.0 + 1.0e-9 {
+    let a = if cur > 90.0 { 90.0 } else { cur }
+    let v = eval(a)
+    if prev_v >= threshold && v <= threshold {
+      let dv = prev_v - v
+      let frac = if dv <= 1.0e-15 { 0.0 } else { (prev_v - threshold) / dv }
+      pos_edge = prev_a + frac * (a - prev_a)
+      break
+    }
+    prev_a = a
+    prev_v = v
+    cur = cur + step
+  }
+  // Walk negative side from peak_coord toward -90°
+  let mut neg_edge = -90.0
+  prev_a = peak_coord
+  prev_v = eval(peak_coord)
+  cur = peak_coord - step
+  while cur >= -90.0 - 1.0e-9 {
+    let a = if cur < -90.0 { -90.0 } else { cur }
+    let v = eval(a)
+    if prev_v >= threshold && v <= threshold {
+      let dv = prev_v - v
+      let frac = if dv <= 1.0e-15 { 0.0 } else { (prev_v - threshold) / dv }
+      neg_edge = prev_a + frac * (a - prev_a)
+      break
+    }
+    prev_a = a
+    prev_v = v
+    cur = cur - step
+  }
+  pos_edge - neg_edge
 }
 
 ///|
@@ -689,9 +760,39 @@ fn compute_bug_rating(
   }
 
   // IES TM-15-11/20 Table A-3: Glare (G)
+  // Quadrilateral symmetry holds for AxialSymmetric/QuadrantSymmetric OR when all 8 horizontal
+  // downward octants fall within +/-10% of the mean octant flux per IES TM-15 Addendum A.
   let is_quad_sym = match sym {
     AxialSymmetric | QuadrantSymmetric => true
-    _ => false
+    _ => {
+      let octs : Array[Double] = Array::makei(8, fn(k) {
+        integrate_type_c_zone(
+          v_angles,
+          c_mesh,
+          p_mesh,
+          0.0,
+          90.0,
+          (k * 45).to_double(),
+          ((k + 1) * 45).to_double(),
+        )
+      })
+      let mut sum_oct = 0.0
+      for o in octs {
+        sum_oct = sum_oct + o
+      }
+      let mean_oct = sum_oct / 8.0
+      if mean_oct <= 1.0e-9 {
+        false
+      } else {
+        let mut all_within = true
+        for o in octs {
+          if abs_double(o - mean_oct) > 0.10 * mean_oct + 1.0e-9 {
+            all_within = false
+          }
+        }
+        all_within
+      }
+    }
   }
   let g_rating = if is_quad_sym {
     if fvh <= 10.0 + eps &&
@@ -784,8 +885,16 @@ pub fn analyze_ies(
 ) -> PhotometryMetrics {
   let scale = effective_candela_scale(doc, tilt_deg~)
   let mut peak_cd = 0.0
-  let mut peak_v = doc.vertical_angles[0]
-  let mut peak_h = doc.horizontal_angles[0]
+  let mut peak_v = if doc.vertical_angles.length() > 0 {
+    doc.vertical_angles[0]
+  } else {
+    0.0
+  }
+  let mut peak_h = if doc.horizontal_angles.length() > 0 {
+    doc.horizontal_angles[0]
+  } else {
+    0.0
+  }
   for j in 0..<doc.horizontal_angles.length() {
     for i in 0..<doc.vertical_angles.length() {
       let cd = doc.candela_raw[j][i] * scale
@@ -991,6 +1100,38 @@ pub fn analyze_ies(
         n5: lor_pct,
         code_string: "0 0 0 100 " + round_int(lor_pct).to_string(),
       }
+      let beam_h = compute_ab_spread(
+        doc,
+        true,
+        peak_v,
+        peak_h,
+        0.5 * peak_cd,
+        tilt_deg,
+      )
+      let beam_v = compute_ab_spread(
+        doc,
+        false,
+        peak_h,
+        peak_v,
+        0.5 * peak_cd,
+        tilt_deg,
+      )
+      let field_h = compute_ab_spread(
+        doc,
+        true,
+        peak_v,
+        peak_h,
+        0.1 * peak_cd,
+        tilt_deg,
+      )
+      let field_v = compute_ab_spread(
+        doc,
+        false,
+        peak_h,
+        peak_v,
+        0.1 * peak_cd,
+        tilt_deg,
+      )
       {
         total_lumens: total,
         downward_lumens: total,
@@ -1008,10 +1149,10 @@ pub fn analyze_ies(
         peak_vertical_deg: peak_v,
         peak_horizontal_deg: peak_h,
         nadir_candela: nadir_cd,
-        beam_angle_c0_deg: 0.0,
-        beam_angle_c90_deg: 0.0,
-        field_angle_c0_deg: 0.0,
-        field_angle_c90_deg: 0.0,
+        beam_angle_c0_deg: beam_h,
+        beam_angle_c90_deg: beam_v,
+        field_angle_c0_deg: field_h,
+        field_angle_c90_deg: field_v,
         spacing_criterion_c0: 0.0,
         spacing_criterion_c90: 0.0,
         cie_flux_code,
@@ -1020,4 +1161,66 @@ pub fn analyze_ies(
       }
     }
   }
+}
+
+///|
+/// Generate a regular 2D spherical photometric lookup table (LUT) suitable for direct upload as a
+/// WebGL/WebGPU/3D PBR luminaire profile texture (`[height][width]`).
+pub fn generate_spherical_lut(
+  doc : IesDocument,
+  width : Int32,
+  height : Int32,
+  normalized~ : Bool = true,
+  tilt_deg~ : Double = 0.0,
+) -> Result[SphericalLut, PhotometryError] {
+  if width < 2 || height < 2 || width > 2048 || height > 1024 {
+    return Err(
+      InvalidGridSpec(
+        "Spherical LUT dimensions must satisfy 2 <= width <= 2048 and 2 <= height <= 1024, got (" +
+        width.to_string() +
+        ", " +
+        height.to_string() +
+        ")",
+      ),
+    )
+  }
+  let metrics = analyze_ies(doc, tilt_deg~)
+  let norm_div = if normalized && metrics.peak_candela > 0.0 {
+    metrics.peak_candela
+  } else {
+    1.0
+  }
+  let (v_min, v_max, h_min, h_max, h_periodic) = match doc.photometric_type {
+    TypeC => (0.0, 180.0, 0.0, 360.0, true)
+    TypeB | TypeA => (-90.0, 90.0, -90.0, 90.0, false)
+  }
+  let values : Array[Array[Double]] = Array::makei(height, fn(iy) {
+    let v_deg = v_min +
+      (v_max - v_min) * iy.to_double() / (height - 1).to_double()
+    Array::makei(width, fn(ix) {
+      let h_deg = if h_periodic {
+        h_min + (h_max - h_min) * ix.to_double() / width.to_double()
+      } else {
+        h_min + (h_max - h_min) * ix.to_double() / (width - 1).to_double()
+      }
+      let cd = sample_candela(doc, v_deg, h_deg, tilt_deg~)
+      if normalized {
+        cd / norm_div
+      } else {
+        cd
+      }
+    })
+  })
+  Ok({
+    width,
+    height,
+    normalized,
+    peak_candela: metrics.peak_candela,
+    total_lumens: metrics.total_lumens,
+    vertical_min_deg: v_min,
+    vertical_max_deg: v_max,
+    horizontal_min_deg: h_min,
+    horizontal_max_deg: h_max,
+    values,
+  })
 }

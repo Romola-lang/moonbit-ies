@@ -271,6 +271,8 @@ pub(all) struct LdtDocument {
 pub(all) enum PhotometryError {
   /// Empty input text.
   EmptyInput
+  /// Invalid UTF-8 or UTF-16 byte encoding / unpaired surrogate (`detail`).
+  InvalidEncoding(String)
   /// Unrecognized or malformed format header at `(line, detail)`.
   InvalidHeader(Int32, String)
   /// Malformed keyword metadata line before `TILT=` at `(line, detail)`.
@@ -529,4 +531,21 @@ pub(all) struct PhotometryDiffReport {
   bug_changed : Bool
   max_candela_rel_tol : Double
   max_flux_rel_tol : Double
+}
+
+///|
+/// Regular 2D spherical photometric lookup table (LUT) for WebGL/WebGPU/3D PBR renderers.
+#derive(Debug, Eq, ToJson)
+pub(all) struct SphericalLut {
+  width : Int32
+  height : Int32
+  normalized : Bool
+  peak_candela : Double
+  total_lumens : Double
+  vertical_min_deg : Double
+  vertical_max_deg : Double
+  horizontal_min_deg : Double
+  horizontal_max_deg : Double
+  /// Sample matrix `[iy][ix]` in normalized `[0, 1]` (if `normalized`) or candelas (`cd`).
+  values : Array[Array[Double]]
 }

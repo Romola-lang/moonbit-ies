@@ -44,8 +44,9 @@ fn format_fixed(value : Double, decimals : Int32) -> String {
 pub fn audit_ies(
   doc : IesDocument,
   config~ : AuditConfig = AuditConfig::default(),
+  tilt_deg~ : Double = 0.0,
 ) -> IesAuditCertificate {
-  let metrics = analyze_ies(doc)
+  let metrics = analyze_ies(doc, tilt_deg~)
   let canonical = serialize_ies(doc)
   let digest = sha256_string_hex(canonical)
   let checks : Array[AuditCheck] = []
@@ -254,6 +255,13 @@ pub fn audit_ies(
         }
       }
   }
+  let mults_ok = doc.num_lamps >= 1 &&
+    is_finite_double(doc.candela_multiplier) &&
+    doc.candela_multiplier > 0.0 &&
+    is_finite_double(doc.ballast_factor) &&
+    doc.ballast_factor > 0.0 &&
+    is_finite_double(doc.ballast_lamp_factor) &&
+    doc.ballast_lamp_factor > 0.0
   let expected_scale = doc.units_type.to_meters_factor()
   let dim_drift = abs_double(doc.width_m - doc.width_raw * expected_scale) +
     abs_double(doc.length_m - doc.length_raw * expected_scale) +
@@ -262,16 +270,16 @@ pub fn audit_ies(
     is_finite_double(doc.length_m) &&
     is_finite_double(doc.height_m) &&
     dim_drift <= 1.0e-12
-  let tilt_dim_ok = tilt_ok && dims_ok
+  let tilt_dim_ok = tilt_ok && dims_ok && mults_ok
   checks.push({
     name: "tilt_and_unit_consistency",
     passed: tilt_dim_ok,
     measured: "dim_drift=" + format_fixed(dim_drift, 12) + " m",
-    threshold: "valid TILT & unit scale drift <= 1e-12 m",
+    threshold: "valid TILT, positive multipliers & unit scale drift <= 1e-12 m",
     detail: if tilt_dim_ok {
-      "TILT table and feet/meters SI dimensional normalization verified"
+      "TILT table, positive photometric multipliers, and feet/meters SI dimensional normalization verified"
     } else {
-      "TILT=INCLUDE validation or SI meter dimensional consistency failed"
+      "TILT=INCLUDE validation, positive multiplier check, or SI meter dimensional consistency failed"
     },
   })
 

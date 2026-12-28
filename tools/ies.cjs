@@ -13,14 +13,15 @@ Usage:
   node tools/ies.cjs inspect [--format <auto|ies|ldt>] [--out <file> [--exclusive]] <input | --stdin | ->
   node tools/ies.cjs convert --to <ies|ldt> [--format <auto|ies|ldt>] [--out <file> [--exclusive]] <input | --stdin | ->
   node tools/ies.cjs flux [--format <auto|ies|ldt>] [--tilt <deg>] [--out <file> [--exclusive]] <input | --stdin | ->
-  node tools/ies.cjs illuminance [--format <auto|ies|ldt>] [--x-min <m>] [--x-max <m>] [--y-min <m>] [--y-max <m>] [--z-plane <m>] [--mount-z <m>] [--nx <n>] [--ny <n>] [--mf <f>] [--yaw <deg>] [--out <file> [--exclusive]] <input | --stdin | ->
+  node tools/ies.cjs lut [--format <auto|ies|ldt>] [--width <w>] [--height <h>] [--raw] [--tilt <deg>] [--out <file> [--exclusive]] <input | --stdin | ->
+  node tools/ies.cjs illuminance [--format <auto|ies|ldt>] [--x-min <m>] [--x-max <m>] [--y-min <m>] [--y-max <m>] [--z-plane <m>] [--mount-z <m>] [--nx <n>] [--ny <n>] [--cols <n>] [--rows <n>] [--mf <f>] [--yaw <deg>] [--out <file> [--exclusive]] <input | --stdin | ->
   node tools/ies.cjs audit [--format <auto|ies|ldt>] [--min-lor <pct>] [--max-lor <pct>] [--min-efficacy <lm/W>] [--max-closure <rel>] [--max-ldt-drift <pct>] [--out <file> [--exclusive]] <input | --stdin | ->
   node tools/ies.cjs diff [--max-rel-diff <rel>] [--max-flux-diff <rel>] [--out <file> [--exclusive]] <fileA> <fileB>
-  node tools/ies.cjs render-svg [--mode <polar|isolux>] [--format <auto|ies|ldt>] [--title <text>] [--mount-z <m>] [--out <file> [--exclusive]] <input | --stdin | ->
+  node tools/ies.cjs render-svg [--mode <polar|isolux>] [--format <auto|ies|ldt>] [--title <text>] [--mount-z <m>] [--cols <n>] [--rows <n>] [--out <file> [--exclusive]] <input | --stdin | ->
   node tools/ies.cjs render-html [--format <auto|ies|ldt>] [--title <text>] [--mount-z <m>] [--no-grid] [--out <file> [--exclusive]] <input | --stdin | ->
 
 Options:
-  --stdin              Read photometric text strictly as UTF-8 from standard input (equivalent to '-')
+  --stdin              Read photometric text strictly as UTF-8 or UTF-16 LE/BE BOM from stdin (equivalent to '-')
   --format <fmt>       Input format hint: auto (default), ies, or ldt
   --to <fmt>           Target format for convert: ies or ldt
   --out <file>         Write primary output to <file> (converted file / SVG / HTML / JSON)
@@ -57,13 +58,27 @@ function decodeStrictUtf8(buf, label) {
     console.error(`Empty input from ${label}`);
     process.exit(2);
   }
-  // Reject raw UTF-16 BOM or invalid UTF-8 sequences fail-closed
+  // Support UTF-16 LE BOM (FF FE) and UTF-16 BE BOM (FE FF) fail-closed
   if (
     (buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xfe) ||
     (buf.length >= 2 && buf[0] === 0xfe && buf[1] === 0xff)
   ) {
-    console.error(`Unsupported UTF-16 encoding in ${label}; expected valid UTF-8`);
-    process.exit(2);
+    const isLe = buf[0] === 0xff;
+    const payload = buf.subarray(2);
+    if (payload.length % 2 !== 0) {
+      console.error(`Truncated UTF-16 byte stream in ${label} (odd length)`);
+      process.exit(2);
+    }
+    const decoder = new TextDecoder(isLe ? "utf-16le" : "utf-16be", {
+      fatal: true,
+      ignoreBOM: true,
+    });
+    try {
+      return decoder.decode(payload);
+    } catch (err) {
+      console.error(`Invalid UTF-16 byte sequence in ${label}: ${err.message}`);
+      process.exit(2);
+    }
   }
   const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false });
   try {
@@ -203,6 +218,11 @@ function parseArgs(argv) {
     mountZ: 3.0,
     nx: 9,
     ny: 9,
+    cols: 1,
+    rows: 1,
+    lutWidth: 36,
+    lutHeight: 19,
+    rawLut: false,
     mf: 0.85,
     yaw: 0.0,
     noGrid: false,
@@ -225,6 +245,8 @@ function parseArgs(argv) {
       opts.exclusive = true;
     } else if (a === "--no-grid") {
       opts.noGrid = true;
+    } else if (a === "--raw") {
+      opts.rawLut = true;
     } else if (a === "--format") {
       opts.format = needVal(a);
     } else if (a === "--to") {
@@ -233,6 +255,14 @@ function parseArgs(argv) {
       opts.out = needVal(a);
     } else if (a === "--tilt") {
       opts.tilt = parseFloatOpt(a, needVal(a));
+    } else if (a === "--width") {
+      opts.lutWidth = parseIntOpt(a, needVal(a));
+    } else if (a === "--height") {
+      opts.lutHeight = parseIntOpt(a, needVal(a));
+    } else if (a === "--cols") {
+      opts.cols = parseIntOpt(a, needVal(a));
+    } else if (a === "--rows") {
+      opts.rows = parseIntOpt(a, needVal(a));
     } else if (a === "--min-lor") {
       opts.minLor = parseFloatOpt(a, needVal(a));
     } else if (a === "--max-lor") {
@@ -373,10 +403,23 @@ function main() {
   } else if (cmd === "flux") {
     const text = resolveSingleInput(opts);
     handleJsonEnvelope(core.flux_json(text, opts.format, opts.tilt), opts);
+  } else if (cmd === "lut") {
+    const text = resolveSingleInput(opts);
+    handleJsonEnvelope(
+      core.lut_json(
+        text,
+        opts.format,
+        opts.lutWidth,
+        opts.lutHeight,
+        !opts.rawLut,
+        opts.tilt
+      ),
+      opts
+    );
   } else if (cmd === "illuminance") {
     const text = resolveSingleInput(opts);
     handleJsonEnvelope(
-      core.illuminance_json(
+      core.illuminance_array_json(
         text,
         opts.format,
         opts.xMin,
@@ -387,6 +430,8 @@ function main() {
         opts.mountZ,
         opts.nx,
         opts.ny,
+        opts.cols,
+        opts.rows,
         opts.mf,
         opts.yaw
       ),
@@ -432,7 +477,7 @@ function main() {
     if (opts.mode === "polar") {
       rendered = core.render_svg_polar(text, opts.format, opts.title);
     } else if (opts.mode === "isolux") {
-      rendered = core.render_svg_isolux(
+      rendered = core.render_svg_isolux_array(
         text,
         opts.format,
         opts.title,
@@ -444,6 +489,8 @@ function main() {
         opts.mountZ,
         opts.nx,
         opts.ny,
+        opts.cols,
+        opts.rows,
         opts.mf,
         opts.yaw
       );

@@ -1,4 +1,68 @@
 ///|
+/// Generate a regular `cols x rows` luminaire ceiling array inside `[x_min_m, x_max_m] x [y_min_m, y_max_m]`
+/// using standard half-pitch wall setback (`spacing / 2` from room boundaries).
+pub fn generate_rectangular_layout(
+  doc : IesDocument,
+  x_min_m : Double,
+  x_max_m : Double,
+  y_min_m : Double,
+  y_max_m : Double,
+  mount_z_m : Double,
+  cols : Int32,
+  rows : Int32,
+  yaw_deg~ : Double = 0.0,
+  maintenance_factor~ : Double = 0.85,
+) -> Result[Array[LuminairePlacement], PhotometryError] {
+  if cols < 1 || rows < 1 {
+    return Err(
+      InvalidGridSpec(
+        "Layout cols and rows must be >= 1, got (" +
+        cols.to_string() +
+        ", " +
+        rows.to_string() +
+        ")",
+      ),
+    )
+  }
+  if !is_finite_double(x_min_m) ||
+    !is_finite_double(x_max_m) ||
+    !is_finite_double(y_min_m) ||
+    !is_finite_double(y_max_m) ||
+    !is_finite_double(mount_z_m) ||
+    !is_finite_double(yaw_deg) ||
+    !is_finite_double(maintenance_factor) {
+    return Err(InvalidGridSpec("Layout parameters must be finite"))
+  }
+  if x_max_m < x_min_m || y_max_m < y_min_m {
+    return Err(InvalidGridSpec("Layout max bounds must be >= min bounds"))
+  }
+  if maintenance_factor <= 0.0 {
+    return Err(InvalidGridSpec("Layout maintenance_factor must be > 0"))
+  }
+  let dx = (x_max_m - x_min_m) / cols.to_double()
+  let dy = (y_max_m - y_min_m) / rows.to_double()
+  let placements : Array[LuminairePlacement] = []
+  let mut idx = 1
+  for r in 0..<rows {
+    let y = y_min_m + (r.to_double() + 0.5) * dy
+    for c in 0..<cols {
+      let x = x_min_m + (c.to_double() + 0.5) * dx
+      placements.push({
+        label: "L" + idx.to_string(),
+        doc,
+        x_m: x,
+        y_m: y,
+        z_m: mount_z_m,
+        yaw_deg,
+        maintenance_factor,
+      })
+      idx = idx + 1
+    }
+  }
+  Ok(placements)
+}
+
+///|
 /// Compute horizontal illuminance (`lux = lm/m²`) at a single point `(x_m, y_m, z_plane_m)`
 /// from a list of positioned/rotated luminaires using the exact inverse-square cosine law:
 /// `E = sum_k (I_k(gamma, C) * MF_k * cos(gamma) / r^2)`.

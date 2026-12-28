@@ -60,6 +60,15 @@ fn ldt_stored_plane_count(
 }
 
 ///|
+/// Parse a European EULUMDAT (`.ldt`) document directly from raw bytes (UTF-8, UTF-8 BOM, UTF-16 LE/BE BOM).
+pub fn parse_ldt_bytes(raw : Bytes) -> Result[LdtDocument, PhotometryError] {
+  match decode_photometry_bytes(raw) {
+    Ok(text) => parse_ldt(text)
+    Err(e) => Err(e)
+  }
+}
+
+///|
 /// Parse a European EULUMDAT (`.ldt`) text file with fail-closed 1-based line diagnostics.
 pub fn parse_ldt(input : String) -> Result[LdtDocument, PhotometryError] {
   if is_blank_text(strip_bom(input)) {
@@ -699,13 +708,16 @@ pub fn ies_to_ldt(doc : IesDocument) -> Result[LdtDocument, PhotometryError] {
       }
     }
     Bilateral90To270 => {
-      // Check if 90..270 maps to even quarter count; otherwise expand cleanly to ISYM=0
+      // ISYM=3 requires equal step counts in [90, 180] and [180, 270] (h[q] == 180°);
+      // otherwise expand cleanly to ISYM=0 so non-uniform grids remain strictly monotonic.
       let eps = 1.0e-7
-      let has_180 = h.iter().any(fn(a) { abs_double(a - 180.0) <= eps })
       let half_steps = nh - 1
-      if has_180 && half_steps % 2 == 0 {
+      let q = half_steps / 2
+      if half_steps % 2 == 0 &&
+        q > 0 &&
+        q < nh &&
+        abs_double(h[q] - 180.0) <= eps {
         isym = PlaneC90C270
-        let q = half_steps / 2
         // C-angles 0..360-Dc
         c_angles.push(0.0)
         let mut j = q - 1
@@ -762,8 +774,14 @@ pub fn ies_to_ldt(doc : IesDocument) -> Result[LdtDocument, PhotometryError] {
   let mc = c_angles.length()
   let dc = if mc <= 1 { 0.0 } else { detect_uniform_step(c_angles) }
   let dg = detect_uniform_step(doc.vertical_angles)
-  let width_mm = if doc.width_m < 0.0 { 0.0 } else { doc.width_m * 1000.0 }
-  let length_mm = if doc.width_m < 0.0 {
+  let is_circular_ies = doc.width_m < 0.0 &&
+    (doc.length_m >= 0.0 || abs_double(doc.width_m - doc.length_m) <= 1.0e-9)
+  let width_mm = if is_circular_ies {
+    0.0
+  } else {
+    abs_double(doc.width_m) * 1000.0
+  }
+  let length_mm = if is_circular_ies {
     abs_double(doc.width_m) * 1000.0
   } else {
     abs_double(doc.length_m) * 1000.0
@@ -842,6 +860,11 @@ pub fn ies_to_ldt(doc : IesDocument) -> Result[LdtDocument, PhotometryError] {
 /// Losslessly convert a European EULUMDAT `LdtDocument` to an ANSI/IES LM-63-2019 `IesDocument`,
 /// preserving full spatial candela distribution and integrated luminous flux.
 pub fn ldt_to_ies(ldt : LdtDocument) -> Result[IesDocument, PhotometryError] {
+  if ldt.lamp_sets.length() == 0 {
+    return Err(
+      InvalidParameter(26, "lamp_sets", "At least one lamp set is required"),
+    )
+  }
   let total_lamp_flux = ldt.total_lamp_lumens()
   if total_lamp_flux <= 0.0 {
     return Err(

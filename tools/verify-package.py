@@ -42,6 +42,7 @@ REQUIRED = (
     "examples/pendant_tilt_include.ies",
     "examples/downlight_feet.ies",
     "examples/downlight_meters.ies",
+    "examples/floodlight_type_b.ies",
     "examples/office_panel.ldt",
 )
 

@@ -19,7 +19,7 @@ pub fn analyze_ies(IesDocument, tilt_deg? : Double) -> PhotometryMetrics
 
 pub fn analyze_ldt(LdtDocument) -> Result[PhotometryMetrics, PhotometryError]
 
-pub fn audit_ies(IesDocument, config? : AuditConfig) -> IesAuditCertificate
+pub fn audit_ies(IesDocument, config? : AuditConfig, tilt_deg? : Double) -> IesAuditCertificate
 
 pub fn audit_ldt(LdtDocument, config? : AuditConfig) -> Result[IesAuditCertificate, PhotometryError]
 
@@ -29,6 +29,8 @@ pub fn compute_illuminance_grid(Array[LuminairePlacement], IlluminanceGridSpec) 
 
 pub fn compute_point_illuminance(Array[LuminairePlacement], Double, Double, Double) -> Double
 
+pub fn decode_photometry_bytes(Bytes) -> Result[String, PhotometryError]
+
 pub fn diff_photometry(IesDocument, IesDocument, max_candela_rel_tol? : Double, max_flux_rel_tol? : Double) -> PhotometryDiffReport
 
 pub fn effective_candela_scale(IesDocument, tilt_deg? : Double) -> Double
@@ -36,6 +38,8 @@ pub fn effective_candela_scale(IesDocument, tilt_deg? : Double) -> Double
 pub fn fixture_downlight_feet() -> IesDocument
 
 pub fn fixture_downlight_meters() -> IesDocument
+
+pub fn fixture_floodlight_type_b() -> IesDocument
 
 pub fn fixture_isotropic_reference() -> IesDocument
 
@@ -51,6 +55,10 @@ pub fn fold_horizontal_angle(HorizontalSymmetry, Double) -> Double
 
 pub fn generate_fixture_ies(String) -> Result[IesDocument, PhotometryError]
 
+pub fn generate_rectangular_layout(IesDocument, Double, Double, Double, Double, Double, Int32, Int32, yaw_deg? : Double, maintenance_factor? : Double) -> Result[Array[LuminairePlacement], PhotometryError]
+
+pub fn generate_spherical_lut(IesDocument, Int32, Int32, normalized? : Bool, tilt_deg? : Double) -> Result[SphericalLut, PhotometryError]
+
 pub fn ies_to_ldt(IesDocument) -> Result[LdtDocument, PhotometryError]
 
 pub fn interpolate_tilt_factor(TiltData, Double) -> Double
@@ -59,7 +67,11 @@ pub fn ldt_to_ies(LdtDocument) -> Result[IesDocument, PhotometryError]
 
 pub fn parse_ies(String) -> Result[IesDocument, PhotometryError]
 
+pub fn parse_ies_bytes(Bytes) -> Result[IesDocument, PhotometryError]
+
 pub fn parse_ldt(String) -> Result[LdtDocument, PhotometryError]
+
+pub fn parse_ldt_bytes(Bytes) -> Result[LdtDocument, PhotometryError]
 
 pub fn render_isolux_svg(IlluminanceGridResult, title? : String) -> String
 
@@ -326,6 +338,7 @@ pub(all) struct PhotometryDiffReport {
 #derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) enum PhotometryError {
   EmptyInput
+  InvalidEncoding(String)
   InvalidHeader(Int32, String)
   InvalidKeywordLine(Int32, String)
   MissingTiltDirective(Int32)
@@ -371,6 +384,20 @@ pub(all) struct PhotometryMetrics {
   cie_flux_code : CieFluxCode
   bug_rating : BugRating
   zonal_10deg : Array[ZonalFlux]
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct SphericalLut {
+  width : Int32
+  height : Int32
+  normalized : Bool
+  peak_candela : Double
+  total_lumens : Double
+  vertical_min_deg : Double
+  vertical_max_deg : Double
+  horizontal_min_deg : Double
+  horizontal_max_deg : Double
+  values : Array[Array[Double]]
 }
 
 #derive(Eq, @debug.Debug, @json.ToJson)

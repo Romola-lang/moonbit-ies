@@ -1,6 +1,6 @@
 # Provenance & Licensing Audit (`SOURCES.md`)
 
-Every file, normative formula, and test fixture in `moonbit-ies` (`Romola-lang/ies@0.1.0`) is classified under a strict 3-tier legal provenance model. No proprietary vendor `.ies` or `.ldt` files, no third-party code, and no GPL/LGPL assets are copied or bundled.
+Every file, normative formula, and test fixture in `moonbit-ies` (`Romola-lang/ies@0.2.0`) is classified under a strict 3-tier legal provenance model. No proprietary vendor `.ies` or `.ldt` files, no third-party code, and no GPL/LGPL assets are copied or bundled.
 
 ## 3-Tier Provenance Table
 
@@ -12,6 +12,7 @@ Every file, normative formula, and test fixture in `moonbit-ies` (`Romola-lang/i
 | `examples/roadway_asymmetric.ies` | **Tier 1: Original Synthetic Fixture** | Clean-room asymmetric street-side Type C luminaire (0–360° full horizontal table, absolute photometry `lumens_per_lamp = -1`, non-zero BUG zones) authored from smooth analytical lobes | Apache-2.0 |
 | `examples/pendant_tilt_include.ies` | **Tier 1: Original Synthetic Fixture** | Clean-room architectural direct/indirect pendant luminaire with `TILT=INCLUDE` geometry, bilateral 0–180° symmetry, and combined downward + upward flux | Apache-2.0 |
 | `examples/downlight_feet.ies` & `examples/downlight_meters.ies` | **Tier 1: Original Unit-Invariance Twin Fixtures** | Identical quadrant-symmetric luminaire expressed in `UnitsType=1` (feet, exact international foot `0.3048 m`) and `UnitsType=2` (meters) verifying `< 1e-12` physical unit invariance | Apache-2.0 |
+| `examples/floodlight_type_b.ies` | **Tier 1: Original Type B Floodlight Fixture** | Clean-room outdoor Type B architectural LED floodlight (`100 W`, lateral half-symmetry `H in [0°, 90°]`, `V in [-90°, 90°]`, LM-63 `[MORE]` continuation, absolute photometry `-1`) authored from smooth Gaussian-cosine lobes | Apache-2.0 |
 | `examples/office_panel.ldt` | **Tier 1: Original Native EULUMDAT Fixture** | Clean-room European EULUMDAT (`ISYM=4`, `Mc=24`, `Ng=19`, `cd/klm`) 600x600 mm recessed office LED panel fixture | Apache-2.0 |
 | `sha256.mbt` constants & test vectors | **Tier 2: Public Domain Specification** | NIST FIPS PUB 180-4 SHA-256 initial hash values, round constants, and standard test vectors (U.S. federal government work, 17 U.S.C. § 105) | Public Domain |
 | Normative file syntax & photometric equations (LM-63, EULUMDAT, CIE 40, IES TM-15) | **Tier 3: Factual Interoperability Re-Encoding** | Uncopyrightable file record layouts, spherical coordinate transforms, solid-angle integration formulas ($\Phi = \iint I \sin\gamma\,d\gamma\,dC$), and standardized zonal classification thresholds re-implemented independently from published technical specifications | Clean-Room Specification Implementation |

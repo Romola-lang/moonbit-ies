@@ -140,3 +140,36 @@ test "fail-closed EULUMDAT parser rejects invalid ISYM and truncated records" {
     _ => fail("Expected TruncatedData")
   }
 }
+
+///|
+test "non-uniform Bilateral 90-270 IES converts cleanly via ISYM=0 fallback without drift" {
+  // 180 deg is intentionally off-center (index 2 out of 7 planes -> q=3 has 210 deg)
+  let non_unif_90_270 =
+    #|IESNA:LM-63-2002
+    #|[LUMINAIRE] Non-Uniform Bilateral 90-270 Asymmetric Steps
+    #|TILT=NONE
+    #|1 1500 1.0 4 7 1 2 0.2 0.5 0.06
+    #|1.0 1.0 20.0
+    #|0 30 60 90
+    #|90 110 180 210 230 250 270
+    #|400 520 260 0
+    #|400 490 245 0
+    #|400 400 200 0
+    #|400 320 155 0
+    #|400 260 120 0
+    #|400 190 85 0
+    #|400 140 50 0
+    #|
+  let orig = @ies.parse_ies(non_unif_90_270).unwrap()
+  let ldt = @ies.ies_to_ldt(orig).unwrap()
+  assert_eq(ldt.isym, @ies.LdtSymmetry::NoSymmetry)
+  let reparsed = @ies.parse_ldt(@ies.serialize_ldt(ldt)).unwrap()
+  let back = @ies.ldt_to_ies(reparsed).unwrap()
+  let diff = @ies.diff_photometry(
+    orig,
+    back,
+    max_candela_rel_tol=1.0e-11,
+    max_flux_rel_tol=1.0e-11,
+  )
+  assert_true(diff.within_tolerance)
+}

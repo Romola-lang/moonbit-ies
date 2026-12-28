@@ -9,7 +9,7 @@ fn round6(x : Double) -> Double {
 pub fn available_fixtures() -> Array[String] {
   [
     "isotropic_reference", "lambertian_downlight", "roadway_asymmetric", "pendant_tilt_include",
-    "downlight_feet", "downlight_meters",
+    "downlight_feet", "downlight_meters", "floodlight_type_b",
   ]
 }
 
@@ -414,6 +414,68 @@ pub fn fixture_office_panel_ldt() -> LdtDocument {
 }
 
 ///|
+/// Build an architectural outdoor Type B floodlight luminaire (`PhotometricType::TypeB`,
+/// lateral half-symmetry `H in [0°, 90°]`, full vertical `V in [-90°, 90°]`, absolute photometry `-1`).
+pub fn fixture_floodlight_type_b() -> IesDocument {
+  let v_angles : Array[Double] = Array::makei(19, fn(i) {
+    (-90 + i * 10).to_double()
+  })
+  let h_angles : Array[Double] = Array::makei(10, fn(j) { (j * 10).to_double() })
+  let candela_raw : Array[Array[Double]] = Array::makei(10, fn(j) {
+    let h = h_angles[j]
+    let h_term = h / 32.0
+    let h_lobe = @math.exp(-h_term * h_term)
+    Array::makei(19, fn(i) {
+      let v = v_angles[i]
+      if v <= -89.9 || v >= 89.9 || h >= 89.9 {
+        0.0
+      } else {
+        let v_term = (v - 5.0) / 22.0
+        let v_lobe = @math.exp(-v_term * v_term)
+        let cos_v = @math.cos(v * DEG_TO_RAD)
+        let cos_h = @math.cos(h * DEG_TO_RAD)
+        round6(14500.0 * v_lobe * h_lobe * cos_v * cos_h)
+      }
+    })
+  })
+  {
+    version: Lm63_2019,
+    keywords: [
+      { keyword: "TEST", value: "MOONIES-FLOOD-B-007", },
+      { keyword: "TESTLAB", value: "MoonBit Photometry Reference Lab", },
+      { keyword: "ISSUEDATE", value: "2026-12-28", },
+      { keyword: "MANUFAC", value: "Romola-lang/ies", },
+      { keyword: "LUMCAT", value: "FLD-TYPEB-100W-N6X5", },
+      {
+        keyword: "LUMINAIRE",
+        value: "Outdoor Architectural LED Floodlight 100W (Type B)",
+      },
+      { keyword: "MORE", value: "Symmetric Lateral NEMA Flood Distribution", },
+      { keyword: "LAMP", value: "LED Array 5000K CRI70 (Absolute Photometry)", },
+    ],
+    tilt: TiltData::None,
+    num_lamps: 1,
+    lumens_per_lamp: -1.0,
+    candela_multiplier: 1.0,
+    photometric_type: TypeB,
+    units_type: Meters,
+    width_raw: 0.34,
+    length_raw: 0.28,
+    height_raw: 0.09,
+    width_m: 0.34,
+    length_m: 0.28,
+    height_m: 0.09,
+    ballast_factor: 1.0,
+    ballast_lamp_factor: 1.0,
+    input_watts: 100.0,
+    symmetry: LateralHalfSymmetric,
+    vertical_angles: v_angles,
+    horizontal_angles: h_angles,
+    candela_raw,
+  }
+}
+
+///|
 /// Construct a built-in original `IesDocument` fixture by name.
 pub fn generate_fixture_ies(
   name : String,
@@ -430,6 +492,8 @@ pub fn generate_fixture_ies(
     Ok(fixture_downlight_feet())
   } else if name == "downlight_meters" {
     Ok(fixture_downlight_meters())
+  } else if name == "floodlight_type_b" {
+    Ok(fixture_floodlight_type_b())
   } else {
     Err(
       InvalidParameter(
@@ -437,7 +501,7 @@ pub fn generate_fixture_ies(
         "fixture",
         "Unknown built-in fixture '" +
         name +
-        "' (available: isotropic_reference, lambertian_downlight, roadway_asymmetric, pendant_tilt_include, downlight_feet, downlight_meters)",
+        "' (available: isotropic_reference, lambertian_downlight, roadway_asymmetric, pendant_tilt_include, downlight_feet, downlight_meters, floodlight_type_b)",
       ),
     )
   }

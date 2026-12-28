@@ -76,6 +76,8 @@ def main() -> int:
             assert payload["ies_ldt_roundtrip_ok"] is True
             assert payload["unit_drift_m"] < 1e-12
             assert payload["office_ldt_certified"] is True
+            assert payload["flood_b_lumens"] > 1000.0
+            assert 0.0 < payload["lut_peak_cell"] <= 1.0
             assert payload["polar_svg_len"] > 2000
             assert payload["isolux_svg_len"] > 2000
             assert payload["html_len"] > 6000
@@ -98,7 +100,7 @@ def main() -> int:
                 "office_ldt_certified",
             ):
                 assert cur[k] == base[k], f"Cross-backend mismatch on {k}: js={base[k]} vs {t}={cur[k]}"
-            for fk in ("iso_lumens", "lamb_lumens", "unit_drift_m", "grid_avg_lux"):
+            for fk in ("iso_lumens", "lamb_lumens", "unit_drift_m", "flood_b_lumens", "lut_peak_cell", "grid_avg_lux"):
                 assert abs(cur[fk] - base[fk]) < 1e-12, (
                     f"Float mismatch on {fk}: js={base[fk]} vs {t}={cur[fk]}"
                 )

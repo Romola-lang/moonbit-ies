@@ -27,23 +27,19 @@ fn main {
   let office_ldt = @ies.fixture_office_panel_ldt()
   let office_cert = @ies.audit_ldt(office_ldt).unwrap()
 
+  let flood_b = @ies.fixture_floodlight_type_b()
+  let flood_m = @ies.analyze_ies(flood_b)
+  let lut = @ies.generate_spherical_lut(road, 24, 19).unwrap()
+  let layout = @ies.generate_rectangular_layout(
+    mt, 0.0, 6.0, 0.0, 6.0, 2.8, 2, 2,
+  ).unwrap()
   let grid = @ies.compute_illuminance_grid(
-    [
-      {
-        label: "L1",
-        doc: mt,
-        x_m: 2.0,
-        y_m: 2.0,
-        z_m: 3.0,
-        yaw_deg: 0.0,
-        maintenance_factor: 0.9,
-      },
-    ],
+    layout,
     {
-      x_min_m: 0.0,
-      x_max_m: 4.0,
-      y_min_m: 0.0,
-      y_max_m: 4.0,
+      x_min_m: 0.5,
+      x_max_m: 5.5,
+      y_min_m: 0.5,
+      y_max_m: 5.5,
       z_plane_m: 0.75,
       nx: 5,
       ny: 5,
@@ -70,6 +66,8 @@ fn main {
     "ies_ldt_roundtrip_ok": ToJson::to_json(diff_rt.within_tolerance),
     "unit_drift_m": ToJson::to_json(unit_drift_m),
     "office_ldt_certified": ToJson::to_json(office_cert.certified),
+    "flood_b_lumens": ToJson::to_json(flood_m.total_lumens),
+    "lut_peak_cell": ToJson::to_json(lut.values[6][6]),
     "grid_avg_lux": ToJson::to_json(grid.avg_lux),
     "polar_svg_len": ToJson::to_json(polar_svg.length()),
     "isolux_svg_len": ToJson::to_json(iso_svg.length()),

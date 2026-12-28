@@ -1,4 +1,169 @@
 ///|
+/// Decode raw photometric file bytes strictly supporting UTF-8 (with optional BOM),
+/// UTF-16 LE BOM (`FF FE`), and UTF-16 BE BOM (`FE FF`). Rejects invalid UTF-8 sequences,
+/// truncated UTF-16 streams, and unpaired surrogates fail-closed.
+pub fn decode_photometry_bytes(raw : Bytes) -> Result[String, PhotometryError] {
+  let n = raw.length()
+  if n == 0 {
+    return Err(EmptyInput)
+  }
+  // Check UTF-16 LE BOM (FF FE) or UTF-16 BE BOM (FE FF)
+  if n >= 2 &&
+    (
+      (raw[0].to_int() == 0xFF && raw[1].to_int() == 0xFE) ||
+      (raw[0].to_int() == 0xFE && raw[1].to_int() == 0xFF)
+    ) {
+    let is_le = raw[0].to_int() == 0xFF
+    let payload = n - 2
+    if payload % 2 != 0 {
+      return Err(
+        InvalidEncoding(
+          "Truncated UTF-16 byte stream (odd payload length " +
+          payload.to_string() +
+          ")",
+        ),
+      )
+    }
+    let sb = StringBuilder(capacity=payload / 2)
+    let mut i = 2
+    while i < n {
+      let b0 = raw[i].to_int()
+      let b1 = raw[i + 1].to_int()
+      let unit = if is_le { b0 | (b1 << 8) } else { (b0 << 8) | b1 }
+      i = i + 2
+      if unit >= 0xD800 && unit <= 0xDBFF {
+        if i + 2 > n {
+          return Err(
+            InvalidEncoding("Truncated UTF-16 surrogate pair at end of input"),
+          )
+        }
+        let lb0 = raw[i].to_int()
+        let lb1 = raw[i + 1].to_int()
+        let low = if is_le { lb0 | (lb1 << 8) } else { (lb0 << 8) | lb1 }
+        if low < 0xDC00 || low > 0xDFFF {
+          return Err(
+            InvalidEncoding(
+              "Unpaired UTF-16 high surrogate before non-low unit",
+            ),
+          )
+        }
+        i = i + 2
+        let cp = 0x10000 + ((unit - 0xD800) << 10) + (low - 0xDC00)
+        sb.write_char(cp.unsafe_to_char())
+      } else if unit >= 0xDC00 && unit <= 0xDFFF {
+        return Err(InvalidEncoding("Unpaired UTF-16 low surrogate"))
+      } else {
+        sb.write_char(unit.unsafe_to_char())
+      }
+    }
+    return Ok(sb.to_string())
+  }
+
+  // Strict RFC 3629 UTF-8 decoder with optional EF BB BF BOM
+  let mut i = if n >= 3 &&
+    raw[0].to_int() == 0xEF &&
+    raw[1].to_int() == 0xBB &&
+    raw[2].to_int() == 0xBF {
+    3
+  } else {
+    0
+  }
+  let sb = StringBuilder(capacity=n - i)
+  while i < n {
+    let b0 = raw[i].to_int()
+    if b0 < 0x80 {
+      sb.write_char(b0.unsafe_to_char())
+      i = i + 1
+    } else if b0 >= 0xC2 && b0 <= 0xDF {
+      if i + 1 >= n {
+        return Err(InvalidEncoding("Truncated 2-byte UTF-8 sequence"))
+      }
+      let b1 = raw[i + 1].to_int()
+      if (b1 & 0xC0) != 0x80 {
+        return Err(
+          InvalidEncoding(
+            "Invalid UTF-8 continuation byte at offset " + (i + 1).to_string(),
+          ),
+        )
+      }
+      let cp = ((b0 & 0x1F) << 6) | (b1 & 0x3F)
+      sb.write_char(cp.unsafe_to_char())
+      i = i + 2
+    } else if b0 >= 0xE0 && b0 <= 0xEF {
+      if i + 2 >= n {
+        return Err(InvalidEncoding("Truncated 3-byte UTF-8 sequence"))
+      }
+      let b1 = raw[i + 1].to_int()
+      let b2 = raw[i + 2].to_int()
+      if (b1 & 0xC0) != 0x80 || (b2 & 0xC0) != 0x80 {
+        return Err(
+          InvalidEncoding(
+            "Invalid UTF-8 3-byte continuation at offset " + i.to_string(),
+          ),
+        )
+      }
+      let cp = ((b0 & 0x0F) << 12) | ((b1 & 0x3F) << 6) | (b2 & 0x3F)
+      if cp < 0x800 || (cp >= 0xD800 && cp <= 0xDFFF) {
+        return Err(
+          InvalidEncoding(
+            "Overlong or surrogate UTF-8 sequence at offset " + i.to_string(),
+          ),
+        )
+      }
+      sb.write_char(cp.unsafe_to_char())
+      i = i + 3
+    } else if b0 >= 0xF0 && b0 <= 0xF4 {
+      if i + 3 >= n {
+        return Err(InvalidEncoding("Truncated 4-byte UTF-8 sequence"))
+      }
+      let b1 = raw[i + 1].to_int()
+      let b2 = raw[i + 2].to_int()
+      let b3 = raw[i + 3].to_int()
+      if (b1 & 0xC0) != 0x80 || (b2 & 0xC0) != 0x80 || (b3 & 0xC0) != 0x80 {
+        return Err(
+          InvalidEncoding(
+            "Invalid UTF-8 4-byte continuation at offset " + i.to_string(),
+          ),
+        )
+      }
+      let cp = ((b0 & 0x07) << 18) |
+        ((b1 & 0x3F) << 12) |
+        ((b2 & 0x3F) << 6) |
+        (b3 & 0x3F)
+      if cp < 0x10000 || cp > 0x10FFFF {
+        return Err(
+          InvalidEncoding(
+            "Overlong or out-of-range UTF-8 4-byte sequence at offset " +
+            i.to_string(),
+          ),
+        )
+      }
+      sb.write_char(cp.unsafe_to_char())
+      i = i + 4
+    } else {
+      return Err(
+        InvalidEncoding(
+          "Invalid UTF-8 leading byte 0x" +
+          b0.to_string() +
+          " at offset " +
+          i.to_string(),
+        ),
+      )
+    }
+  }
+  Ok(sb.to_string())
+}
+
+///|
+/// Parse an ANSI/IESNA LM-63 (`.ies`) document directly from raw bytes (UTF-8, UTF-8 BOM, UTF-16 LE/BE BOM).
+pub fn parse_ies_bytes(raw : Bytes) -> Result[IesDocument, PhotometryError] {
+  match decode_photometry_bytes(raw) {
+    Ok(text) => parse_ies(text)
+    Err(e) => Err(e)
+  }
+}
+
+///|
 /// Strip an optional leading UTF-8 BOM (`U+FEFF`).
 fn strip_bom(input : String) -> String {
   if input.length() > 0 && input[0].to_int() == 0xFEFF {
@@ -307,16 +472,12 @@ fn classify_horizontal_symmetry(
         )
       }
     TypeB | TypeA =>
-      if n == 1 {
-        if abs_double(first) <= eps {
-          Ok(AxialSymmetric)
-        } else {
-          Err(
-            InvalidHorizontalSymmetry(
-              line, "Single Type B/A horizontal angle must be 0 degrees",
-            ),
-          )
-        }
+      if n < 2 {
+        Err(
+          InvalidHorizontalSymmetry(
+            line, "Type B/A photometry requires >= 2 horizontal angles spanning [0, 90] or [-90, 90]",
+          ),
+        )
       } else if abs_double(first) <= eps && last <= 90.0 + eps {
         Ok(LateralHalfSymmetric)
       } else if first >= -90.0 - eps && first < -eps && last <= 90.0 + eps {
@@ -934,12 +1095,27 @@ pub fn serialize_ies(doc : IesDocument) -> String {
 }
 
 ///|
-/// Look up the first matching keyword value (case-insensitive exact tag name) in an `IesDocument`.
+/// Look up the first matching keyword value (case-insensitive exact tag name) in an `IesDocument`,
+/// automatically concatenating any immediately following LM-63 `[MORE]` continuation lines.
 pub fn IesDocument::get_keyword(self : IesDocument, name : String) -> String? {
   let target = ascii_to_upper(name)
-  for kw in self.keywords {
-    if ascii_to_upper(kw.keyword) == target {
-      return Some(kw.value)
+  let n = self.keywords.length()
+  for i in 0..<n {
+    if ascii_to_upper(self.keywords[i].keyword) == target {
+      let sb = StringBuilder(capacity=self.keywords[i].value.length() + 32)
+      sb.write_string(self.keywords[i].value)
+      let mut j = i + 1
+      while j < n && ascii_to_upper(self.keywords[j].keyword) == "MORE" {
+        let extra = self.keywords[j].value
+        if extra.length() > 0 {
+          if sb.to_string().length() > 0 {
+            sb.write_char(' ')
+          }
+          sb.write_string(extra)
+        }
+        j = j + 1
+      }
+      return Some(sb.to_string())
     }
   }
   None

@@ -156,24 +156,29 @@ pub fn convert_json(
           Ok(ldt) => {
             let rendered = @ies.serialize_ldt(ldt)
             let m_src = @ies.analyze_ies(ies_doc)
-            let m_dst = @ies.analyze_ldt(ldt).unwrap()
-            {
-              "ok": ToJson::to_json(true),
-              "schema": ToJson::to_json(SCHEMA_V1),
-              "source_format": ToJson::to_json(src_fmt),
-              "target_format": ToJson::to_json("ldt"),
-              "source_lumens": ToJson::to_json(m_src.total_lumens),
-              "target_lumens": ToJson::to_json(m_dst.total_lumens),
-              "flux_rel_diff": ToJson::to_json(
-                (m_src.total_lumens - m_dst.total_lumens).abs() /
-                (if m_src.total_lumens > 1.0 {
-                  m_src.total_lumens
-                } else {
-                  1.0
-                }),
-              ),
-              "sha256_hex": ToJson::to_json(@ies.sha256_string_hex(rendered)),
-              "content": ToJson::to_json(rendered),
+            match @ies.analyze_ldt(ldt) {
+              Err(e) => error_envelope(e)
+              Ok(m_dst) =>
+                {
+                  "ok": ToJson::to_json(true),
+                  "schema": ToJson::to_json(SCHEMA_V1),
+                  "source_format": ToJson::to_json(src_fmt),
+                  "target_format": ToJson::to_json("ldt"),
+                  "source_lumens": ToJson::to_json(m_src.total_lumens),
+                  "target_lumens": ToJson::to_json(m_dst.total_lumens),
+                  "flux_rel_diff": ToJson::to_json(
+                    (m_src.total_lumens - m_dst.total_lumens).abs() /
+                    (if m_src.total_lumens > 1.0 {
+                      m_src.total_lumens
+                    } else {
+                      1.0
+                    }),
+                  ),
+                  "sha256_hex": ToJson::to_json(
+                    @ies.sha256_string_hex(rendered),
+                  ),
+                  "content": ToJson::to_json(rendered),
+                }
             }
           }
         }
@@ -493,6 +498,168 @@ pub fn render_html_report(
       }
       @ies.render_report_html(doc, metrics, cert, grid~, title~)
     }
+  }
+}
+
+///|
+/// Compute a 2D horizontal working-plane illuminance grid from a regular `cols x rows` luminaire array.
+#export_name("illuminance_array_json")
+pub fn illuminance_array_json(
+  text : String,
+  format_hint : String,
+  x_min : Double,
+  x_max : Double,
+  y_min : Double,
+  y_max : Double,
+  z_plane : Double,
+  mount_z : Double,
+  nx : Int32,
+  ny : Int32,
+  cols : Int32,
+  rows : Int32,
+  maintenance_factor : Double,
+  yaw_deg : Double,
+) -> String {
+  let out : Json = match parse_as_ies(text, format_hint) {
+    Err(e) => error_envelope(e)
+    Ok((ies_doc, src_fmt)) =>
+      match
+        @ies.generate_rectangular_layout(
+          ies_doc,
+          x_min,
+          x_max,
+          y_min,
+          y_max,
+          mount_z,
+          cols,
+          rows,
+          yaw_deg~,
+          maintenance_factor~,
+        ) {
+        Err(e) => error_envelope(e)
+        Ok(placements) => {
+          let spec : @ies.IlluminanceGridSpec = {
+            x_min_m: x_min,
+            x_max_m: x_max,
+            y_min_m: y_min,
+            y_max_m: y_max,
+            z_plane_m: z_plane,
+            nx,
+            ny,
+          }
+          match @ies.compute_illuminance_grid(placements, spec) {
+            Err(e) => error_envelope(e)
+            Ok(grid) =>
+              {
+                "ok": ToJson::to_json(true),
+                "schema": ToJson::to_json(SCHEMA_V1),
+                "format": ToJson::to_json(src_fmt),
+                "luminaire_name": ToJson::to_json(ies_doc.display_name()),
+                "grid": ToJson::to_json(grid),
+              }
+          }
+        }
+      }
+  }
+  out.stringify()
+}
+
+///|
+/// Generate a 2D spherical photometric lookup table (LUT) JSON for WebGL/WebGPU 3D renderers.
+#export_name("lut_json")
+pub fn lut_json(
+  text : String,
+  format_hint : String,
+  width : Int32,
+  height : Int32,
+  normalized : Bool,
+  tilt_deg : Double,
+) -> String {
+  let out : Json = match parse_as_ies(text, format_hint) {
+    Err(e) => error_envelope(e)
+    Ok((ies_doc, src_fmt)) =>
+      match
+        @ies.generate_spherical_lut(
+          ies_doc,
+          width,
+          height,
+          normalized~,
+          tilt_deg~,
+        ) {
+        Err(e) => error_envelope(e)
+        Ok(lut) =>
+          {
+            "ok": ToJson::to_json(true),
+            "schema": ToJson::to_json(SCHEMA_V1),
+            "format": ToJson::to_json(src_fmt),
+            "luminaire_name": ToJson::to_json(ies_doc.display_name()),
+            "lut": ToJson::to_json(lut),
+          }
+      }
+  }
+  out.stringify()
+}
+
+///|
+/// Render 2D Working-Plane Iso-Lux Heatmap SVG chart for a `cols x rows` luminaire array.
+#export_name("render_svg_isolux_array")
+pub fn render_svg_isolux_array(
+  text : String,
+  format_hint : String,
+  title : String,
+  x_min : Double,
+  x_max : Double,
+  y_min : Double,
+  y_max : Double,
+  z_plane : Double,
+  mount_z : Double,
+  nx : Int32,
+  ny : Int32,
+  cols : Int32,
+  rows : Int32,
+  maintenance_factor : Double,
+  yaw_deg : Double,
+) -> String {
+  match parse_as_ies(text, format_hint) {
+    Err(e) => error_envelope(e).stringify()
+    Ok((doc, _)) =>
+      match
+        @ies.generate_rectangular_layout(
+          doc,
+          x_min,
+          x_max,
+          y_min,
+          y_max,
+          mount_z,
+          cols,
+          rows,
+          yaw_deg~,
+          maintenance_factor~,
+        ) {
+        Err(e) => error_envelope(e).stringify()
+        Ok(placements) => {
+          let spec : @ies.IlluminanceGridSpec = {
+            x_min_m: x_min,
+            x_max_m: x_max,
+            y_min_m: y_min,
+            y_max_m: y_max,
+            z_plane_m: z_plane,
+            nx,
+            ny,
+          }
+          match @ies.compute_illuminance_grid(placements, spec) {
+            Err(e) => error_envelope(e).stringify()
+            Ok(grid) => {
+              let label = if title.length() > 0 {
+                title
+              } else {
+                doc.display_name() + " — Iso-Lux Grid (lux)"
+              }
+              @ies.render_isolux_svg(grid, title=label)
+            }
+          }
+        }
+      }
   }
 }
 

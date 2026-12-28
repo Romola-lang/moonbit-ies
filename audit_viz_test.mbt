@@ -59,6 +59,16 @@ test "audit fails closed on zero-flux fixture, impossible LOR, broken C0/C360 cl
     config=strict_cfg,
   )
   assert_eq(eff_cert.certified, false)
+
+  // Audit at non-zero tilt_deg reflects TILT=INCLUDE scaling, and zero ballast_factor fails closed
+  let pend = @ies.fixture_pendant_tilt_include()
+  let c0 = @ies.audit_ies(pend, tilt_deg=0.0)
+  let c45 = @ies.audit_ies(pend, tilt_deg=45.0)
+  assert_true(c0.certified && c45.certified)
+  assert_true((c45.total_lumens / c0.total_lumens - 0.92).abs() < 1.0e-12)
+
+  let bad_bf = { ..@ies.fixture_isotropic_reference(), ballast_factor: 0.0, }
+  assert_eq(@ies.audit_ies(bad_bf).certified, false)
 }
 
 ///|

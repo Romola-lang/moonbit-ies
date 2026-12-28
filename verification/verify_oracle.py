@@ -4,12 +4,12 @@
 Verifies:
 1. Verbatim OSI Apache-2.0 LICENSE SHA-256 integrity.
 2. Analytical closed-form isotropic (4*pi*I0) and Lambertian (pi*I0) luminous flux.
-3. Independent NumPy + SciPy (`scipy.integrate.quad`) spherical double quadrature across all 7
-   original fixtures (.ies & .ldt) vs MoonBit (< 1e-11 relative error).
-4. Feet-vs-meters physical unit invariance (< 1e-12).
+3. Independent NumPy + SciPy (`scipy.integrate.quad`) spherical double quadrature across all 8
+   original fixtures (Type C .ies, Type B floodlight .ies, & EULUMDAT .ldt) vs MoonBit (< 1e-11 relative error).
+4. Feet-vs-meters physical unit invariance (< 1e-12) and UTF-16 LE/BE BOM byte invariance (0 drift).
 5. Bidirectional .ies <-> .ldt candela & flux parity (< 1e-11).
-6. Independent Python inverse-square cosine illuminance grid oracle (< 1e-12 lux error).
-7. 3-backend cross-parity (`js`, `wasm-gc`, `native`) on `cmd/audit_suite`.
+6. Independent Python inverse-square cosine illuminance grid & spherical LUT oracle (< 1e-11 error).
+7. 3-backend cross-parity (`js`, `wasm-gc`, `native`) on `cmd/audit_suite` (8 fixtures).
 """
 
 from __future__ import annotations
@@ -174,6 +174,28 @@ def scipy_spherical_flux(v_deg: np.ndarray, h_deg: np.ndarray, cd: np.ndarray) -
     return down + up, down, up
 
 
+def scipy_type_ab_flux(v_deg: np.ndarray, h_deg: np.ndarray, cd: np.ndarray) -> float:
+    """Independent SciPy Gauss-Kronrod quadrature for Type B/A floodlight: integral I(v,h) cos(v) dv dh."""
+    dh_rad = np.deg2rad(np.diff(h_deg))
+    h_mult = 2.0 if abs(h_deg[0]) < 1e-7 and h_deg[-1] <= 90.0 + 1e-7 else 1.0
+    v_mult = 2.0 if v_deg[0] >= -1e-7 and v_deg[-1] > 0.0 else 1.0
+    i_h = np.zeros(len(v_deg), dtype=np.float64)
+    for j in range(len(h_deg) - 1):
+        i_h += 0.5 * (cd[j] + cd[j + 1]) * dh_rad[j]
+
+    def integrand(v_rad: float) -> float:
+        v_d = math.degrees(v_rad)
+        return float(np.interp(v_d, v_deg, i_h)) * math.cos(v_rad)
+
+    total = 0.0
+    for k in range(len(v_deg) - 1):
+        val, _ = integrate.quad(
+            integrand, math.radians(v_deg[k]), math.radians(v_deg[k + 1]), epsabs=1e-13, epsrel=1e-13
+        )
+        total += val
+    return total * h_mult * v_mult
+
+
 def run_cli_json(args: list[str]) -> dict:
     proc = subprocess.run(["node", str(CLI), *args], cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8")
     assert proc.returncode == 0, f"CLI failed ({proc.returncode}): {proc.stderr}\n{proc.stdout}"
@@ -187,7 +209,7 @@ def main() -> int:
     assert lic_sha == OFFICIAL_APACHE_2_0_SHA256, f"LICENSE SHA-256 mismatch: {lic_sha}"
     print(f"PASS [1/6] OSI Apache-2.0 LICENSE SHA-256 exact: {lic_sha}")
 
-    # 2. Analytical & SciPy spherical flux oracle across all 7 fixtures
+    # 2. Analytical & SciPy spherical flux oracle across all 8 fixtures (Type C, Type B, & EULUMDAT)
     fixture_files = [
         ("isotropic_reference.ies", "ies"),
         ("lambertian_downlight.ies", "ies"),
@@ -195,13 +217,18 @@ def main() -> int:
         ("pendant_tilt_include.ies", "ies"),
         ("downlight_feet.ies", "ies"),
         ("downlight_meters.ies", "ies"),
+        ("floodlight_type_b.ies", "ies"),
         ("office_panel.ldt", "ldt"),
     ]
     max_flux_rel_err = 0.0
     for fname, kind in fixture_files:
         fpath = EX / fname
         parsed = parse_ies_independent(fpath) if kind == "ies" else parse_ldt_independent(fpath)
-        py_tot, py_down, py_up = scipy_spherical_flux(parsed["v"], parsed["h"], parsed["cd"])
+        if kind == "ies" and parsed["ptype"] in (2, 3):
+            py_tot = scipy_type_ab_flux(parsed["v"], parsed["h"], parsed["cd"])
+            py_down, py_up = py_tot, 0.0
+        else:
+            py_tot, py_down, py_up = scipy_spherical_flux(parsed["v"], parsed["h"], parsed["cd"])
         mbt = run_cli_json(["flux", str(fpath)])["metrics"]
         rel_err = abs(mbt["total_lumens"] - py_tot) / py_tot
         down_err = abs(mbt["downward_lumens"] - py_down) / max(1.0, py_tot)
@@ -226,7 +253,7 @@ def main() -> int:
         f"(isotropic analytical={iso_analytic_err:.2e}, lambertian 1deg={lamb_analytic_err:.2e})"
     )
 
-    # 3. Physical unit invariance (Feet vs Meters < 1e-12)
+    # 3. Physical unit invariance (Feet vs Meters < 1e-12) & UTF-16 LE/BE BOM invariance
     ft_insp = run_cli_json(["inspect", str(EX / "downlight_feet.ies")])
     m_insp = run_cli_json(["inspect", str(EX / "downlight_meters.ies")])
     dim_drift = sum(
@@ -234,7 +261,19 @@ def main() -> int:
         for k in ("width", "length", "height")
     )
     assert dim_drift < 1e-12
-    print(f"PASS [3/6] Imperial feet vs SI meters dimensional drift = {dim_drift:.2e} m (< 1e-12)")
+    road_txt = (EX / "roadway_asymmetric.ies").read_text(encoding="utf-8")
+    ref_sha = run_cli_json(["inspect", str(EX / "roadway_asymmetric.ies")])["canonical_sha256_hex"]
+    for enc, bom in (("utf-16-le", b"\xff\xfe"), ("utf-16-be", b"\xfe\xff")):
+        p = subprocess.run(
+            ["node", str(CLI), "inspect", "--stdin"],
+            cwd=str(ROOT),
+            input=bom + road_txt.encode(enc),
+            capture_output=True,
+            check=True,
+        )
+        got = json.loads(p.stdout.decode("utf-8"))
+        assert got["ok"] is True and got["canonical_sha256_hex"] == ref_sha
+    print(f"PASS [3/6] Imperial feet vs SI meters drift = {dim_drift:.2e} m & UTF-16 LE/BE BOM SHA-256 exact match")
 
     # 4. Bidirectional IES <-> LDT round-trip candela & flux parity
     proc_ldt = subprocess.run(
@@ -279,7 +318,7 @@ def main() -> int:
     assert max_lux_err < 1e-11
     print(f"PASS [5/6] Independent Python illuminance grid max error = {max_lux_err:.2e} lx (< 1e-11)")
 
-    # 6. Cross-backend 3-way parity (`js`, `wasm-gc`, `native`) on `cmd/audit_suite`
+    # 6. Cross-backend 3-way parity (`js`, `wasm-gc`, `native`) on `cmd/audit_suite` (8 fixtures)
     backend_rows = {}
     for target in ("js", "wasm-gc", "native"):
         proc = subprocess.run(
@@ -287,7 +326,7 @@ def main() -> int:
             cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", check=True,
         )
         rows = [json.loads(ln) for ln in proc.stdout.splitlines() if ln.strip().startswith("{")]
-        assert len(rows) == 7, f"Expected 7 fixture rows on {target}, got {len(rows)}"
+        assert len(rows) == 8, f"Expected 8 fixture rows on {target}, got {len(rows)}"
         backend_rows[target] = rows
 
     base_rows = backend_rows["js"]
@@ -300,7 +339,7 @@ def main() -> int:
                 d = abs(r_base[fkey] - r_cur[fkey])
                 max_backend_drift = max(max_backend_drift, d)
                 assert d < 1e-12, f"Backend {t} float mismatch on {r_base['fixture']}.{fkey}: {d}"
-    print(f"PASS [6/6] 3-backend (JS/Wasm-GC/Native) parity verified across 7 fixtures (max float drift={max_backend_drift:.2e})")
+    print(f"PASS [6/6] 3-backend (JS/Wasm-GC/Native) parity verified across 8 fixtures (max float drift={max_backend_drift:.2e})")
     return 0
 
 

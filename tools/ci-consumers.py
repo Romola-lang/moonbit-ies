@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Production CLI contract & boundary test suite for tools/ies.cjs (28 real subprocess checks)."""
+"""Production CLI contract & boundary test suite for tools/ies.cjs (33 real subprocess checks)."""
 
 from __future__ import annotations
 
@@ -174,9 +174,15 @@ def main() -> int:
         assert rc == 0 and "Recessed 2x4 Architectural Troffer" in out
         checks += 1
 
-        # 23. invalid UTF-8 bytes rejected fail-closed with exit 2
-        rc, _, err = run_cli(["inspect", "--stdin"], stdin_bytes=b"\xff\xfe\x80\x81")
-        assert rc == 2 and ("UTF-16" in err or "UTF-8" in err)
+        # 23. UTF-16 LE BOM and UTF-16 BE BOM inputs decode identically to UTF-8 (0 flux drift)
+        utf8_iso = (EX / "isotropic_reference.ies").read_text(encoding="utf-8")
+        utf16_le = b"\xff\xfe" + utf8_iso.encode("utf-16-le")
+        utf16_be = b"\xfe\xff" + utf8_iso.encode("utf-16-be")
+        rc_le, out_le, _ = run_cli(["flux", "--stdin"], stdin_bytes=utf16_le)
+        rc_be, out_be, _ = run_cli(["flux", "--stdin"], stdin_bytes=utf16_be)
+        assert rc_le == 0 and rc_be == 0
+        assert abs(json.loads(out_le)["metrics"]["total_lumens"] - 4.0 * math.pi * 100.0) < 1e-11
+        assert abs(json.loads(out_be)["metrics"]["total_lumens"] - 4.0 * math.pi * 100.0) < 1e-11
         checks += 1
 
         # 24. invalid mid-stream UTF-8 byte sequence rejected with exit 2
@@ -205,6 +211,47 @@ def main() -> int:
         rc_a, _, _ = run_cli(["inspect", "--unknown-flag", str(EX / "isotropic_reference.ies")])
         rc_b, _, _ = run_cli(["inspect", "--exclusive", str(EX / "isotropic_reference.ies")])
         assert rc_a == 2 and rc_b == 2
+        checks += 1
+
+        # 29. truncated odd-byte UTF-16 LE BOM input rejected fail-closed with exit 2
+        rc, _, err = run_cli(["inspect", "--stdin"], stdin_bytes=b"\xff\xfeA")
+        assert rc == 2 and "UTF-16" in err
+        checks += 1
+
+        # 30. lut subcommand generates WebGL/WebGPU spherical lookup table JSON
+        rc, out, _ = run_cli(["lut", "--width", "24", "--height", "19", str(EX / "roadway_asymmetric.ies")])
+        assert rc == 0
+        lut_obj = json.loads(out)
+        assert lut_obj["ok"] is True and lut_obj["lut"]["width"] == 24 and lut_obj["lut"]["height"] == 19
+        assert len(lut_obj["lut"]["values"]) == 19 and len(lut_obj["lut"]["values"][0]) == 24
+        assert lut_obj["lut"]["normalized"] is True
+        checks += 1
+
+        # 31. multi-luminaire rectangular array illuminance via --cols / --rows
+        rc, out, _ = run_cli([
+            "illuminance", "--x-min", "0", "--x-max", "6", "--y-min", "0", "--y-max", "6",
+            "--z-plane", "0.75", "--mount-z", "2.8", "--nx", "7", "--ny", "7",
+            "--cols", "2", "--rows", "2", "--mf", "0.85",
+            str(EX / "downlight_meters.ies"),
+        ])
+        assert rc == 0
+        arr_grid = json.loads(out)["grid"]
+        assert arr_grid["luminaire_count"] == 4 and arr_grid["avg_lux"] > 200.0
+        checks += 1
+
+        # 32. Type B floodlight audit certified with real beam & field angles
+        rc, out, _ = run_cli(["audit", str(EX / "floodlight_type_b.ies")])
+        assert rc == 0 and json.loads(out)["audit"]["certified"] is True
+        rc_f, out_f, _ = run_cli(["flux", str(EX / "floodlight_type_b.ies")])
+        assert rc_f == 0
+        mf = json.loads(out_f)["metrics"]
+        assert mf["beam_angle_c0_deg"] > 40.0 and mf["field_angle_c0_deg"] > mf["beam_angle_c0_deg"]
+        checks += 1
+
+        # 33. LM-63 [MORE] keyword continuation preserved by inspect
+        rc, out, _ = run_cli(["inspect", str(EX / "floodlight_type_b.ies")])
+        assert rc == 0
+        assert "Symmetric Lateral NEMA Flood Distribution" in json.loads(out)["luminaire_name"]
         checks += 1
 
     print(f"PASS CLI contract suite verified {checks} real subprocess checks on tools/ies.cjs")

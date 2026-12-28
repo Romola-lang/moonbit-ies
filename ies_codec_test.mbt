@@ -213,3 +213,108 @@ test "fail-closed parser rejects malformed headers, non-monotonic angles, negati
     _ => fail("Expected UnexpectedTrailingData")
   }
 }
+
+///|
+test "parse_ies_bytes and parse_ldt_bytes decode UTF-8 BOM and UTF-16 LE/BE BOM identically" {
+  let doc = @ies.fixture_lambertian_downlight()
+  let text = @ies.serialize_ies(doc)
+  // Build UTF-8 BOM, UTF-16 LE BOM, and UTF-16 BE BOM byte buffers
+  let utf8_bom : Array[Byte] = [b'\xEF', b'\xBB', b'\xBF']
+  let utf16_le : Array[Byte] = [b'\xFF', b'\xFE']
+  let utf16_be : Array[Byte] = [b'\xFE', b'\xFF']
+  for i in 0..<text.length() {
+    let code = text[i].to_int()
+    utf8_bom.push(code.to_byte())
+    utf16_le.push((code & 0xFF).to_byte())
+    utf16_le.push(((code >> 8) & 0xFF).to_byte())
+    utf16_be.push(((code >> 8) & 0xFF).to_byte())
+    utf16_be.push((code & 0xFF).to_byte())
+  }
+  assert_eq(@ies.parse_ies_bytes(Bytes::from_array(utf8_bom)).unwrap(), doc)
+  assert_eq(@ies.parse_ies_bytes(Bytes::from_array(utf16_le)).unwrap(), doc)
+  assert_eq(@ies.parse_ies_bytes(Bytes::from_array(utf16_be)).unwrap(), doc)
+
+  let ldt = @ies.fixture_office_panel_ldt()
+  let ldt_txt = @ies.serialize_ldt(ldt)
+  let ldt_le : Array[Byte] = [b'\xFF', b'\xFE']
+  for i in 0..<ldt_txt.length() {
+    let code = ldt_txt[i].to_int()
+    ldt_le.push((code & 0xFF).to_byte())
+    ldt_le.push(((code >> 8) & 0xFF).to_byte())
+  }
+  assert_eq(@ies.parse_ldt_bytes(Bytes::from_array(ldt_le)).unwrap(), ldt)
+
+  // Fail-closed checks for truncated UTF-16, lone surrogate, and overlong UTF-8
+  match
+    @ies.decode_photometry_bytes(Bytes::from_array([b'\xFF', b'\xFE', b'A'])) {
+    Err(InvalidEncoding(_)) => ()
+    _ => fail("Expected InvalidEncoding for odd UTF-16 LE bytes")
+  }
+  match
+    @ies.decode_photometry_bytes(
+      Bytes::from_array([b'\xFF', b'\xFE', b'\x00', b'\xD8']),
+    ) {
+    Err(InvalidEncoding(_)) => ()
+    _ => fail("Expected InvalidEncoding for lone UTF-16 high surrogate")
+  }
+  match @ies.decode_photometry_bytes(Bytes::from_array([b'\xC0', b'\xAF'])) {
+    Err(InvalidEncoding(_)) => ()
+    _ => fail("Expected InvalidEncoding for overlong UTF-8")
+  }
+}
+
+///|
+test "LM-63 [MORE] keyword continuation, Type B vertical half-symmetry, and single-plane rejection" {
+  let flood = @ies.fixture_floodlight_type_b()
+  assert_eq(
+    flood.display_name(),
+    "Outdoor Architectural LED Floodlight 100W (Type B) Symmetric Lateral NEMA Flood Distribution",
+  )
+  let mf = @ies.analyze_ies(flood)
+  assert_true(mf.total_lumens > 1000.0)
+  assert_true(mf.beam_angle_c0_deg > 40.0 && mf.beam_angle_c0_deg < 80.0)
+  assert_true(mf.beam_angle_c90_deg > 25.0 && mf.beam_angle_c90_deg < 60.0)
+  assert_true(mf.field_angle_c0_deg > mf.beam_angle_c0_deg)
+  assert_true(mf.field_angle_c90_deg > mf.beam_angle_c90_deg)
+
+  // Vertically symmetric Type B stored as V in [0, 90] must match full V in [-90, 90]
+  let half_v =
+    #|IESNA:LM-63-2002
+    #|TILT=NONE
+    #|1 4000 1.0 3 2 2 2 0.2 0.2 0.1
+    #|1.0 1.0 40.0
+    #|0 45 90
+    #|0 45
+    #|2000 1000 0
+    #|1000 500 0
+    #|
+  let full_v =
+    #|IESNA:LM-63-2002
+    #|TILT=NONE
+    #|1 4000 1.0 5 2 2 2 0.2 0.2 0.1
+    #|1.0 1.0 40.0
+    #|-90 -45 0 45 90
+    #|0 45
+    #|0 1000 2000 1000 0
+    #|0 500 1000 500 0
+    #|
+  let d_half = @ies.parse_ies(half_v).unwrap()
+  let d_full = @ies.parse_ies(full_v).unwrap()
+  assert_true(
+    (@ies.analyze_ies(d_half).total_lumens -
+    @ies.analyze_ies(d_full).total_lumens).abs() <
+    1.0e-12,
+  )
+  assert_true(
+    (@ies.sample_candela(d_half, -30.0, 20.0) -
+    @ies.sample_candela(d_full, -30.0, 20.0)).abs() <
+    1.0e-12,
+  )
+
+  // Degenerate single horizontal plane for Type B must fail closed
+  let bad_b = "IESNA:LM-63-2002\nTILT=NONE\n1 1000 1 2 1 2 2 0 0 0\n1 1 10\n0 90\n0\n100 0\n"
+  match @ies.parse_ies(bad_b) {
+    Err(InvalidHorizontalSymmetry(_, _)) => ()
+    _ => fail("Expected InvalidHorizontalSymmetry for 1-plane Type B")
+  }
+}

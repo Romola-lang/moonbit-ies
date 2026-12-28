@@ -1,29 +1,29 @@
-# moonbit-ies (`Romola-lang/ies@0.1.0`)
+# moonbit-ies (`Romola-lang/ies@0.2.0`)
 
-Clean-room pure MoonBit 1.0 industrial photometric codec, spherical luminous flux integrator, IES TM-15 BUG & CIE flux classifier, horizontal illuminance grid engine, audit certificate verifier, and Polar / Iso-Lux SVG & offline HTML5 datasheet visualizer for **ANSI/IESNA LM-63 (`.ies`)** and **European EULUMDAT (`.ldt`)**.
+Clean-room pure MoonBit 1.0 industrial photometric codec, spherical luminous flux integrator, IES TM-15 BUG & CIE flux classifier, horizontal illuminance grid & rectangular array layout engine, WebGL/WebGPU 2D spherical LUT generator, audit certificate verifier, and Polar / Iso-Lux SVG & offline HTML5 datasheet visualizer for **ANSI/IESNA LM-63 (`.ies`)** and **European EULUMDAT (`.ldt`)**.
 
-- **Zero C FFI, Zero Third-Party Runtime Dependencies**: depends solely on `moonbitlang/core`.
-- **3-Backend Parity**: verified identically on **JavaScript (`js`)**, **WebAssembly GC (`wasm-gc`)**, and **Native (`native`)** with `moonc >= 1.0.0-rc1` (verified on `moonc v1.0.0-rc3+59b6157b9`) and `--deny-warn`.
-- **Fail-Closed Engineering**: 1-based line-numbered error diagnostics, zero silent ignoring of semantic tokens (`TILT=<file>`, `units_type`, `photometric_type`, symmetry spans), and strict physical unit invariance (`0.00e+00 m` feet-vs-meters drift).
-- **Independent SciPy Oracle Verified**: spherical quadrature matches Python 3 + SciPy `scipy.integrate.quad` to **`1.94e-15`** max relative error across all 7 fixtures, and point-by-point illuminance grids match to **`1.07e-14 lx`**.
+- **Zero C FFI, Zero Third-Party Runtime Dependencies, Zero `.unwrap()` in Production Code**: depends solely on `moonbitlang/core`.
+- **3-Backend Parity**: verified identically on **JavaScript (`js`)**, **WebAssembly GC (`wasm-gc`)**, and **Native (`native`)** with `moonc >= 1.0.0-rc1` (verified on `moonc v1.0.0-rc3+59b6157b9`) and `--deny-warn` (**47/47 tests** incl. 6 `README.mbt.md` doc-tests).
+- **Fail-Closed Engineering & Real-World Encoding Invariance**: pure MoonBit strict UTF-8 / UTF-8 BOM / **UTF-16 LE & BE BOM** byte decoders (`parse_ies_bytes`, `parse_ldt_bytes`), LM-63 `[MORE]` multi-line keyword continuation, 1-based line-numbered diagnostics, zero silent ignoring of semantic tokens, and exact physical unit invariance (`0.00e+00 m` feet-vs-meters drift).
+- **Independent SciPy Oracle Verified**: spherical quadrature matches Python 3 + SciPy `scipy.integrate.quad` to **`1.94e-15`** max relative error across all **8 fixtures** (Type C, Type B floodlight `6.55e-16`, & EULUMDAT), and point-by-point illuminance grids match to **`1.07e-14 lx`**.
 
-> **Live Mooncakes Release & Green CI**: Published live on `mooncakes.io` as [`Romola-lang/ies@0.1.0`](https://mooncakes.io/docs/Romola-lang/ies) (`moon add Romola-lang/ies@0.1.0`, HTTP 200) with all 18 GitHub Actions CI steps passing green ([Run `52289125330`](https://github.com/Romola-lang/moonbit-ies/actions/runs/52289125330)).
+> **Release & CI Status**: `Romola-lang/ies@0.1.0` is live on `mooncakes.io` ([`https://mooncakes.io/docs/Romola-lang/ies`](https://mooncakes.io/docs/Romola-lang/ies)); `Romola-lang/ies@0.2.0` adds pure MoonBit UTF-16 LE/BE byte decoding, LM-63 `[MORE]` continuation, Type B/A NEMA beam/field & vertical half-symmetry, official TM-15 8-octant quadrilateral symmetry, WebGL/WebGPU spherical LUTs, and rectangular array layout APIs (publishing to `mooncakes.io` upon green CI).
 
 ## Normative Standards & Capabilities
 
 1. **ANSI/IESNA LM-63-1991 / 1995 / 2002 / 2019 (`.ies`) Codec (`ies_codec.mbt`)**:
-   - Lossless `parse_ies` & `serialize_ies` with UTF-8 BOM and CRLF/LF support.
-   - Preserves all `[KEYWORD]` metadata records and supports both **`TILT=NONE`** and **`TILT=INCLUDE`** (lamp-to-luminaire geometry `1..3`, angle array, multiplying factor array, linear tilt interpolation), while rejecting external `TILT=<filename>` paths fail-closed.
-   - All 13 core numeric parameters including **absolute photometry (`lumens_per_lamp = -1`)**, **Photometric Types C (`1`), B (`2`), and A (`3`)**, and **Units Types `1=Feet` (`0.3048 m/ft`) & `2=Meters`**.
+   - Lossless `parse_ies`, `parse_ies_bytes`, and `serialize_ies` with strict pure MoonBit UTF-8, UTF-8 BOM, **UTF-16 LE BOM**, and **UTF-16 BE BOM** decoding (`decode_photometry_bytes`) plus CRLF/LF normalization.
+   - Preserves all `[KEYWORD]` metadata records (with LM-63 `[MORE]` continuation folding in `get_keyword`) and supports both **`TILT=NONE`** and **`TILT=INCLUDE`** (lamp-to-luminaire geometry `1..3`, angle array, multiplying factor array, linear tilt interpolation), while rejecting external `TILT=<filename>` paths fail-closed.
+   - All 13 core numeric parameters including **absolute photometry (`lumens_per_lamp = -1`)**, **Photometric Types C (`1`), B (`2`), and A (`3`)** (including Type B/A vertical half-symmetry & real horizontal/vertical Beam and Field angles), and **Units Types `1=Feet` (`0.3048 m/ft`) & `2=Meters`**.
    - All 5 IESNA Type C horizontal symmetries (`AxialSymmetric`, `QuadrantSymmetric`, `Bilateral0To180`, `Bilateral90To270`, `FullAsymmetric`) plus Type B/A lateral symmetries.
 2. **European EULUMDAT (`.ldt`) Codec & Lossless Bidirectional Conversion (`ldt_codec.mbt`)**:
-   - Strict `parse_ldt` & `serialize_ldt` covering all 26+ header records (`ITYP`, `ISYM=0..4`, `Mc`, `Dc`, `Ng`, `Dg`, mm luminaire/luminous dimensions, `DFF`, `LORL`, `CFF`, `N` lamp sets including negative `num_lamps` absolute convention, 10 direct ratios, C-planes, gamma angles, `cd/klm` intensities).
-   - Lossless bidirectional `ies_to_ldt` and `ldt_to_ies` preserving spatial candelas and integrated luminous flux (`0.00e+00` flux round-trip drift).
-3. **Spherical Luminous Flux & Luminaire Classification (`photometry.mbt`)**:
-   - Bilinear spherical candela interpolation `sample_candela(doc, vertical_deg, horizontal_deg, tilt_deg?)`.
-   - Exact piecewise-linear analytical solid-angle quadrature $\Phi = \int_0^{2\pi}\int_0^\pi I(\gamma, C)\sin\gamma\,d\gamma\,dC$ (plus Type B/A $\cos\alpha\,d\alpha\,d\beta$), reporting Total/Downward/Upward lumens, **DFF**, **UFF**, **LOR**, **DLOR**, **ULOR**, **Efficacy (lm/W)**, **Beam Angle (50%)**, **Field Angle (10%)**, **Spacing Criterion (SC)**, **CIE Flux Code (`N1..N5`)**, **IES TM-15 BUG Rating (`B-U-G` + all 10 sub-zones)**, and 18 `10°` zonal lumen bands.
-4. **Horizontal Illuminance Grid Engine (`illuminance.mbt`)**:
-   - Multi-luminaire point-by-point lux calculation using exact inverse-square cosine law $E = \sum_k \frac{I_k(\gamma, C)\cdot MF_k \cos\gamma}{r^2}$ with yaw rotation, reporting `E_min`, `E_avg`, `E_max`, `U0 = E_min / E_avg`, and `Ud = E_min / E_max`.
+   - Strict `parse_ldt`, `parse_ldt_bytes`, and `serialize_ldt` covering all 26+ header records (`ITYP`, `ISYM=0..4`, `Mc`, `Dc`, `Ng`, `Dg`, mm luminaire/luminous dimensions, `DFF`, `LORL`, `CFF`, `N` lamp sets including negative `num_lamps` absolute convention, 10 direct ratios, C-planes, gamma angles, `cd/klm` intensities).
+   - Lossless bidirectional `ies_to_ldt` and `ldt_to_ies` preserving spatial candelas and integrated luminous flux (`0.00e+00` flux round-trip drift), including non-uniform `Bilateral90To270` fallback to `ISYM=0`.
+3. **Spherical Luminous Flux, Classification & 3D Renderer LUTs (`photometry.mbt`)**:
+   - Bilinear spherical candela interpolation `sample_candela(doc, vertical_deg, horizontal_deg, tilt_deg?)` and regular 2D **WebGL/WebGPU PBR spherical LUT generator** `generate_spherical_lut(doc, width, height, normalized?, tilt_deg?)`.
+   - Exact piecewise-linear analytical solid-angle quadrature $\Phi = \int_0^{2\pi}\int_0^\pi I(\gamma, C)\sin\gamma\,d\gamma\,dC$ (plus Type B/A $\cos\alpha\,d\alpha\,d\beta$), reporting Total/Downward/Upward lumens, **DFF**, **UFF**, **LOR**, **DLOR**, **ULOR**, **Efficacy (lm/W)**, **Beam Angle (50%)**, **Field Angle (10%)**, **Spacing Criterion (SC)**, **CIE Flux Code (`N1..N5`)**, **IES TM-15 BUG Rating (`B-U-G` + all 10 sub-zones + official ±10% 8-octant quadrilateral symmetry test)**, and 18 `10°` zonal lumen bands.
+4. **Horizontal Illuminance Grid & Rectangular Array Layout Engine (`illuminance.mbt`)**:
+   - Multi-luminaire point-by-point lux calculation using exact inverse-square cosine law $E = \sum_k \frac{I_k(\gamma, C)\cdot MF_k \cos\gamma}{r^2}$ with yaw rotation, standard half-pitch `generate_rectangular_layout` room array builder, reporting `E_min`, `E_avg`, `E_max`, `U0 = E_min / E_avg`, and `Ud = E_min / E_max`.
 5. **Independent Audit Certificate, Snapshot Diff & Visualization (`audit.mbt`, `viz.mbt`, `sha256.mbt`)**:
    - Cryptographically bound `IesAuditCertificate` (pure MoonBit FIPS 180-4 SHA-256) enforcing non-zero integrated flux, hemisphere/zonal/BUG flux conservation, azimuthal closure, physical LOR bounds, EULUMDAT `LORL`/`DFF` consistency, `TILT=INCLUDE` validity, and efficacy gates.
    - `diff_photometry` regression comparator across spherical candelas, luminous flux, beam angles, and BUG ratings.
@@ -61,13 +61,15 @@ Then invoke any subcommand (all JSON responses carry `"schema": "moonbit.ies.v1"
 ```bash
 node tools/ies.cjs inspect examples/roadway_asymmetric.ies
 node tools/ies.cjs flux --tilt 45 examples/pendant_tilt_include.ies
+node tools/ies.cjs lut --width 36 --height 19 examples/roadway_asymmetric.ies
 node tools/ies.cjs convert --to ldt --out roadway.ldt --exclusive examples/roadway_asymmetric.ies
 node tools/ies.cjs convert --to ies --out office_panel.ies --exclusive examples/office_panel.ldt
-node tools/ies.cjs illuminance --mount-z 3.0 --nx 7 --ny 7 examples/lambertian_downlight.ies
+node tools/ies.cjs illuminance --mount-z 2.8 --cols 2 --rows 2 --nx 9 --ny 9 examples/downlight_meters.ies
 node tools/ies.cjs audit --min-efficacy 100 examples/office_panel.ldt
+node tools/ies.cjs audit examples/floodlight_type_b.ies
 node tools/ies.cjs diff --max-rel-diff 1e-12 examples/downlight_feet.ies examples/downlight_meters.ies
 node tools/ies.cjs render-svg --mode polar --out polar.svg examples/pendant_tilt_include.ies
-node tools/ies.cjs render-svg --mode isolux --out isolux.svg examples/downlight_meters.ies
+node tools/ies.cjs render-svg --mode isolux --cols 2 --rows 2 --out isolux.svg examples/downlight_meters.ies
 node tools/ies.cjs render-html --out report.html examples/roadway_asymmetric.ies
 ```
 

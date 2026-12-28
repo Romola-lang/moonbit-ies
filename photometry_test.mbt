@@ -181,3 +181,85 @@ test "multi-luminaire office layout respects yaw rotation and maintenance factor
     _ => fail("Expected InvalidGridSpec")
   }
 }
+
+///|
+test "IES TM-15 8-octant +/-10% quadrilateral symmetry rule governs FullAsymmetric Glare rating" {
+  // Build a Type V pole-top stored in FullAsymmetric 0..360° where FH = BH ~ 400 lm (110 < 400 <= 660)
+  // and FVH = BVH = 0. Under TM-15 quadrilateral symmetry, BH <= 660 qualifies for G0!
+  let v_angles : Array[Double] = [0.0, 59.99, 60.0, 79.99, 80.0, 90.0]
+  let h_angles : Array[Double] = Array::makei(9, fn(j) { (j * 45).to_double() })
+  // Solid angle of [60, 80] x [0, 180] = pi * (cos 60 - cos 80) ~ 1.02526 sr -> 400 / 1.02526 ~ 390 cd
+  let sym_planes : Array[Array[Double]] = Array::makei(9, fn(_j) {
+    [100.0, 100.0, 390.0, 390.0, 0.0, 0.0]
+  })
+  let sym_doc : @ies.IesDocument = {
+    ..@ies.fixture_roadway_asymmetric(),
+    vertical_angles: v_angles,
+    horizontal_angles: h_angles,
+    candela_raw: sym_planes,
+    symmetry: FullAsymmetric,
+  }
+  let m_sym = @ies.analyze_ies(sym_doc)
+  assert_true(
+    m_sym.bug_rating.bh_lumens > 200.0 && m_sym.bug_rating.bh_lumens < 600.0,
+  )
+  assert_eq(m_sym.bug_rating.g_rating, 0)
+
+  // Perturb forward octants strongly so octants deviate >10% -> Asymmetric Table A-3 applies -> BH > 110 => G1!
+  let asym_planes = sym_planes.map(fn(p) { p.copy() })
+  asym_planes[2] = [100.0, 100.0, 950.0, 950.0, 0.0, 0.0]
+  let asym_doc : @ies.IesDocument = { ..sym_doc, candela_raw: asym_planes, }
+  let m_asym = @ies.analyze_ies(asym_doc)
+  assert_eq(m_asym.bug_rating.g_rating, 1)
+}
+
+///|
+test "generate_spherical_lut and generate_rectangular_layout verify 3D LUT and room array parity" {
+  let road = @ies.fixture_roadway_asymmetric()
+  let lut = @ies.generate_spherical_lut(road, 24, 19).unwrap()
+  assert_eq(lut.width, 24)
+  assert_eq(lut.height, 19)
+  assert_eq(lut.values.length(), 19)
+  assert_eq(lut.values[0].length(), 24)
+  assert_true(lut.normalized)
+  assert_true(lut.peak_candela > 7000.0)
+  // Row 6 = gamma 60°, col 6 = C 90° matches normalized sample_candela exactly
+  let expected = @ies.sample_candela(road, 60.0, 90.0) / lut.peak_candela
+  assert_true((lut.values[6][6] - expected).abs() < 1.0e-12)
+  // Row 18 = gamma 180° (full-cutoff roadway has 0 uplight)
+  assert_true(lut.values[18][0].abs() < 1.0e-12)
+
+  // Type B LUT spans [-90, 90] x [-90, 90]
+  let flood = @ies.fixture_floodlight_type_b()
+  let lut_b = @ies.generate_spherical_lut(flood, 19, 19, normalized=false).unwrap()
+  assert_true((lut_b.vertical_min_deg + 90.0).abs() < 1.0e-12)
+  assert_true(
+    (lut_b.values[9][9] - @ies.sample_candela(flood, 0.0, 0.0)).abs() < 1.0e-12,
+  )
+
+  match @ies.generate_spherical_lut(road, 1, 10) {
+    Err(InvalidGridSpec(_)) => ()
+    _ => fail("Expected InvalidGridSpec for width=1")
+  }
+
+  // Verify 2x2 rectangular half-pitch ceiling layout matches manual 4-troffer placement exactly
+  let mt = @ies.fixture_downlight_meters()
+  let auto_layout = @ies.generate_rectangular_layout(
+    mt, 0.0, 6.0, 0.0, 6.0, 2.8, 2, 2,
+  ).unwrap()
+  assert_eq(auto_layout.length(), 4)
+  assert_true((auto_layout[0].x_m - 1.5).abs() < 1.0e-12)
+  assert_true((auto_layout[0].y_m - 1.5).abs() < 1.0e-12)
+  assert_true((auto_layout[3].x_m - 4.5).abs() < 1.0e-12)
+  assert_true((auto_layout[3].y_m - 4.5).abs() < 1.0e-12)
+  let grid = @ies.compute_illuminance_grid(auto_layout, {
+    x_min_m: 0.5,
+    x_max_m: 5.5,
+    y_min_m: 0.5,
+    y_max_m: 5.5,
+    z_plane_m: 0.75,
+    nx: 9,
+    ny: 9,
+  }).unwrap()
+  assert_true((grid.avg_lux - 265.60).abs() < 0.05)
+}
