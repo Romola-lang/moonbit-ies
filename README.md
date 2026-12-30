@@ -8,7 +8,13 @@ Clean-room pure MoonBit 1.0 industrial photometric codec, spherical luminous flu
 - **Fail-Closed Engineering & Real-World Encoding Invariance**: pure MoonBit strict UTF-8 / UTF-8 BOM / **UTF-16 LE & BE BOM** byte decoders (`parse_ies_bytes`, `parse_ldt_bytes`), LM-63 `[MORE]` multi-line keyword continuation, 1-based line-numbered diagnostics, zero silent ignoring of semantic tokens, and exact physical unit invariance (`0.00e+00 m` feet-vs-meters drift).
 - **Independent SciPy Oracle Verified**: spherical quadrature matches Python 3 + SciPy `scipy.integrate.quad` to **`1.94e-15`** max relative error across all **8 fixtures** (Type C, Type B floodlight `6.55e-16`, & EULUMDAT), and point-by-point illuminance grids match to **`1.07e-14 lx`**.
 
-> **Release & CI Status**: `Romola-lang/ies@0.2.1` is live on `mooncakes.io` ([`https://mooncakes.io/docs/Romola-lang/ies`](https://mooncakes.io/docs/Romola-lang/ies)); `Romola-lang/ies@0.2.2` raises the enforced compiler floor to `moonc >= 1.0.0-rc3`, adds 3-backend `--release` test coverage in CI, eliminates all `.unwrap()` and wildcard `_ => ()` arms across all non-test `.mbt` files, and expands `.moonignore` (publishing to `mooncakes.io` upon green CI).
+> **Live Mooncakes Release & Green CI**: Published live on `mooncakes.io` as [`Romola-lang/ies@0.2.2`](https://mooncakes.io/docs/Romola-lang/ies) (`moon add Romola-lang/ies@0.2.2`, HTTP 200, `verification/` excluded via `.moonignore`) with all 19 GitHub Actions CI steps (`moonc >= 1.0.0-rc3`, 3-backend debug + `--release` tests) passing green ([Run `52773310332`](https://github.com/Romola-lang/moonbit-ies/actions/runs/52773310332)).
+
+## Installation
+
+```bash
+moon add Romola-lang/ies@0.2.2
+```
 
 ## Feature Matrix
 
