@@ -181,7 +181,12 @@ pub fn audit_ies(
           }
         }
       }
-    _ => ()
+    AxialSymmetric
+    | QuadrantSymmetric
+    | Bilateral0To180
+    | Bilateral90To270
+    | LateralHalfSymmetric
+    | LateralFull => ()
   }
   let closure_ok = closure_rel <= config.max_closure_rel_err
   checks.push({

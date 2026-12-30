@@ -1,6 +1,10 @@
-# MoonBit IES Executable Public API Guide (`README.mbt.md`)
+# MoonBit IES Executable Public API Guide (`Romola-lang/ies`)
 
-All code examples below are executable MoonBit documentation tests (`mbt check`) compiled and verified automatically by `moon test` across JavaScript (`js`), WebAssembly GC (`wasm-gc`), and Native (`native`).
+- **Mooncakes Package**: [`https://mooncakes.io/docs/Romola-lang/ies`](https://mooncakes.io/docs/Romola-lang/ies)
+- **GitHub Repository**: [`https://github.com/Romola-lang/moonbit-ies`](https://github.com/Romola-lang/moonbit-ies)
+- **Toolchain**: `moonc >= 1.0.0-rc3` (`--deny-warn`, zero third-party runtime dependencies)
+
+All 6 code examples below are executable MoonBit documentation tests (`mbt check`) compiled and verified automatically by `moon test` (debug and `--release`) across JavaScript (`js`), WebAssembly GC (`wasm-gc`), and Native (`native`).
 
 ## 1. Parse, Serialize, and Verify Analytical Spherical Flux Conservation
 

@@ -186,7 +186,8 @@ pub fn sample_candela(
       if c_eff < h[0] - 1.0e-9 || c_eff > h[nh - 1] + 1.0e-9 {
         return 0.0
       }
-    _ => ()
+    AxialSymmetric | QuadrantSymmetric | Bilateral0To180 | Bilateral90To270 =>
+      ()
   }
   if c_eff <= h[0] {
     return interp_1d_zero_outside(v, doc.candela_raw[0], v_eff) * scale

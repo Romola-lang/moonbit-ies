@@ -9,15 +9,43 @@ fn main {
   let cert_road = @ies.audit_ies(road)
 
   // Verify feet vs meters physical unit invariance
-  let ft = @ies.parse_ies(@ies.serialize_ies(@ies.fixture_downlight_feet())).unwrap()
-  let mt = @ies.parse_ies(@ies.serialize_ies(@ies.fixture_downlight_meters())).unwrap()
+  let (ft, mt) = match
+    (
+      @ies.parse_ies(@ies.serialize_ies(@ies.fixture_downlight_feet())),
+      @ies.parse_ies(@ies.serialize_ies(@ies.fixture_downlight_meters())),
+    ) {
+    (Ok(a), Ok(b)) => (a, b)
+    (Err(e), _) | (_, Err(e)) => {
+      println("Unit-invariance parse error: " + ToJson::to_json(e).stringify())
+      return
+    }
+  }
   let dim_drift = (ft.width_m - mt.width_m).abs() +
     (ft.length_m - mt.length_m).abs() +
     (ft.height_m - mt.height_m).abs()
 
   // Bidirectional IES -> LDT -> IES roundtrip on roadway fixture
-  let ldt = @ies.ies_to_ldt(road).unwrap()
-  let back = @ies.ldt_to_ies(@ies.parse_ldt(@ies.serialize_ldt(ldt)).unwrap()).unwrap()
+  let back = match @ies.ies_to_ldt(road) {
+    Err(e) => {
+      println("IES->LDT error: " + ToJson::to_json(e).stringify())
+      return
+    }
+    Ok(ldt) =>
+      match @ies.parse_ldt(@ies.serialize_ldt(ldt)) {
+        Err(e) => {
+          println("LDT parse error: " + ToJson::to_json(e).stringify())
+          return
+        }
+        Ok(parsed_ldt) =>
+          match @ies.ldt_to_ies(parsed_ldt) {
+            Err(e) => {
+              println("LDT->IES error: " + ToJson::to_json(e).stringify())
+              return
+            }
+            Ok(doc) => doc
+          }
+      }
+  }
   let diff = @ies.diff_photometry(
     road,
     back,
@@ -26,55 +54,32 @@ fn main {
   )
 
   // 4-luminaire office horizontal illuminance grid
-  let placements : Array[@ies.LuminairePlacement] = [
-    {
-      label: "L1",
-      doc: mt,
-      x_m: 1.5,
-      y_m: 1.5,
-      z_m: 2.8,
-      yaw_deg: 0.0,
-      maintenance_factor: 0.85,
-    },
-    {
-      label: "L2",
-      doc: mt,
-      x_m: 4.5,
-      y_m: 1.5,
-      z_m: 2.8,
-      yaw_deg: 0.0,
-      maintenance_factor: 0.85,
-    },
-    {
-      label: "L3",
-      doc: mt,
-      x_m: 1.5,
-      y_m: 4.5,
-      z_m: 2.8,
-      yaw_deg: 0.0,
-      maintenance_factor: 0.85,
-    },
-    {
-      label: "L4",
-      doc: mt,
-      x_m: 4.5,
-      y_m: 4.5,
-      z_m: 2.8,
-      yaw_deg: 0.0,
-      maintenance_factor: 0.85,
-    },
-  ]
-  let grid = @ies.compute_illuminance_grid(placements, {
-    x_min_m: 0.5,
-    x_max_m: 5.5,
-    y_min_m: 0.5,
-    y_max_m: 5.5,
-    z_plane_m: 0.75,
-    nx: 9,
-    ny: 9,
-  }).unwrap()
+  let placements = match
+    @ies.generate_rectangular_layout(mt, 0.0, 6.0, 0.0, 6.0, 2.8, 2, 2) {
+    Ok(p) => p
+    Err(e) => {
+      println("Layout error: " + ToJson::to_json(e).stringify())
+      return
+    }
+  }
+  let grid = match
+    @ies.compute_illuminance_grid(placements, {
+      x_min_m: 0.5,
+      x_max_m: 5.5,
+      y_min_m: 0.5,
+      y_max_m: 5.5,
+      z_plane_m: 0.75,
+      nx: 9,
+      ny: 9,
+    }) {
+    Ok(g) => g
+    Err(e) => {
+      println("Illuminance grid error: " + ToJson::to_json(e).stringify())
+      return
+    }
+  }
 
-  println("=== moonbit-ies (Romola-lang/ies@0.2.1) Photometric Demo ===")
+  println("=== moonbit-ies (Romola-lang/ies@0.2.2) Photometric Demo ===")
   println(
     "Isotropic 100cd  | flux=" +
     m_iso.total_lumens.to_string() +

@@ -1,13 +1,26 @@
-# moonbit-ies (`Romola-lang/ies@0.2.1`)
+# moonbit-ies (`Romola-lang/ies@0.2.2`)
 
 Clean-room pure MoonBit 1.0 industrial photometric codec, spherical luminous flux integrator, IES TM-15 BUG & CIE flux classifier, horizontal illuminance grid & rectangular array layout engine, WebGL/WebGPU 2D spherical LUT generator, audit certificate verifier, and Polar / Iso-Lux SVG & offline HTML5 datasheet visualizer for **ANSI/IESNA LM-63 (`.ies`)** and **European EULUMDAT (`.ldt`)**.
 
-- **Zero C FFI, Zero Third-Party Runtime Dependencies, Zero `.unwrap()` in Production Code**: depends solely on `moonbitlang/core`.
-- **3-Backend Parity**: verified identically on **JavaScript (`js`)**, **WebAssembly GC (`wasm-gc`)**, and **Native (`native`)** with `moonc >= 1.0.0-rc1` (verified on `moonc v1.0.0-rc3+59b6157b9`) and `--deny-warn` (**47/47 tests** incl. 6 `README.mbt.md` doc-tests).
+- **Mooncakes.io**: [`https://mooncakes.io/docs/Romola-lang/ies`](https://mooncakes.io/docs/Romola-lang/ies)
+- **Zero C FFI, Zero Third-Party Runtime Dependencies, Zero `.unwrap()` / `panic()` / `abort()` / silent `_ => ()` in All Non-Test `.mbt`**: depends solely on `moonbitlang/core`.
+- **3-Backend Parity (`moonc >= 1.0.0-rc3`)**: verified identically on **JavaScript (`js`)**, **WebAssembly GC (`wasm-gc`)**, and **Native (`native`)** with `--deny-warn` across **both debug and `--release` test suites** (**47/47 tests** incl. 6 `README.mbt.md` doc-tests).
 - **Fail-Closed Engineering & Real-World Encoding Invariance**: pure MoonBit strict UTF-8 / UTF-8 BOM / **UTF-16 LE & BE BOM** byte decoders (`parse_ies_bytes`, `parse_ldt_bytes`), LM-63 `[MORE]` multi-line keyword continuation, 1-based line-numbered diagnostics, zero silent ignoring of semantic tokens, and exact physical unit invariance (`0.00e+00 m` feet-vs-meters drift).
 - **Independent SciPy Oracle Verified**: spherical quadrature matches Python 3 + SciPy `scipy.integrate.quad` to **`1.94e-15`** max relative error across all **8 fixtures** (Type C, Type B floodlight `6.55e-16`, & EULUMDAT), and point-by-point illuminance grids match to **`1.07e-14 lx`**.
 
-> **Live Mooncakes Release & Green CI**: Published live on `mooncakes.io` as [`Romola-lang/ies@0.2.1`](https://mooncakes.io/docs/Romola-lang/ies) (`moon add Romola-lang/ies@0.2.1`, HTTP 200, `verification/` excluded via `.moonignore`) with all 18 GitHub Actions CI steps passing green ([Run `52667953657`](https://github.com/Romola-lang/moonbit-ies/actions/runs/52667953657)).
+> **Release & CI Status**: `Romola-lang/ies@0.2.1` is live on `mooncakes.io` ([`https://mooncakes.io/docs/Romola-lang/ies`](https://mooncakes.io/docs/Romola-lang/ies)); `Romola-lang/ies@0.2.2` raises the enforced compiler floor to `moonc >= 1.0.0-rc3`, adds 3-backend `--release` test coverage in CI, eliminates all `.unwrap()` and wildcard `_ => ()` arms across all non-test `.mbt` files, and expands `.moonignore` (publishing to `mooncakes.io` upon green CI).
+
+## Feature Matrix
+
+| Domain / Capability | Public API / CLI | Backends | Verification Oracle / Bound |
+|---|---|---|---|
+| **ANSI/IESNA LM-63-1991/1995/2002/2019 (`.ies`)** | `parse_ies`, `parse_ies_bytes`, `serialize_ies` (`TILT=NONE`/`INCLUDE`, Type C/B/A, 5 symmetries, `[MORE]`, Feet/Meters) | `js`, `wasm-gc`, `native` | `0.00e+00 m` unit drift; `0` UTF-16 LE/BE BOM drift |
+| **European EULUMDAT (`.ldt`) & Lossless Bridge** | `parse_ldt`, `parse_ldt_bytes`, `serialize_ldt`, `ies_to_ldt`, `ldt_to_ies` (`ISYM=0..4`, multi-lamp sets, absolute `-N`) | `js`, `wasm-gc`, `native` | `0.00e+00` flux round-trip drift (`< 1e-11`) |
+| **Spherical Quadrature, CIE 40 & IES TM-15 BUG** | `analyze_ies`, `analyze_ldt`, `zonal_flux_ies`, `sample_candela` (incl. TM-15 ±10% 8-octant rule & Type B NEMA beam/field) | `js`, `wasm-gc`, `native` | **`1.94e-15`** max rel error vs SciPy `quad` (8 fixtures) |
+| **WebGL/WebGPU 3D PBR Spherical LUT** | `generate_spherical_lut`, `node tools/ies.cjs lut` | `js`, `wasm-gc`, `native` | `< 1e-12` vs bilinear candela sampling |
+| **Multi-Luminaire Illuminance Grid & Layout** | `generate_rectangular_layout`, `compute_point_illuminance`, `compute_illuminance_grid`, `illuminance --cols --rows` | `js`, `wasm-gc`, `native` | **`1.07e-14 lx`** max abs error vs Python solver |
+| **Cryptographic Audit Certificate & Diff Gate** | `audit_ies`, `audit_ldt`, `diff_photometry`, `sha256_bytes_hex`, `sha256_string_hex` | `js`, `wasm-gc`, `native` | NIST FIPS 180-4 vectors; `<= 3.64e-12 lm` conservation |
+| **Offline Polar SVG, Iso-Lux SVG & HTML5 Report** | `render_polar_svg`, `render_isolux_svg`, `render_report_html`, `cmd/render_*`, `render-svg` / `render-html` | `js`, `wasm-gc`, `native` | Byte-identical across JS / Wasm-GC / Native (`29462 B`) |
 
 ## Normative Standards & Capabilities
 
@@ -38,6 +51,9 @@ moon check --target all --deny-warn
 moon test --target js --deny-warn
 moon test --target wasm-gc --deny-warn
 moon test --target native --deny-warn
+moon test --target js --release --deny-warn
+moon test --target wasm-gc --release --deny-warn
+moon test --target native --release --deny-warn
 
 # Runnable pure-MoonBit examples
 moon run cmd/main --target js

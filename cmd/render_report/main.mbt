@@ -23,14 +23,24 @@ fn main {
       maintenance_factor: 0.85,
     },
   ]
-  let grid = @ies.compute_illuminance_grid(placements, {
-    x_min_m: 0.0,
-    x_max_m: 28.0,
-    y_min_m: 0.0,
-    y_max_m: 10.0,
-    z_plane_m: 0.0,
-    nx: 12,
-    ny: 6,
-  }).unwrap()
-  println(@ies.render_report_html(doc, metrics, cert, grid=Some(grid)))
+  match
+    @ies.compute_illuminance_grid(placements, {
+      x_min_m: 0.0,
+      x_max_m: 28.0,
+      y_min_m: 0.0,
+      y_max_m: 10.0,
+      z_plane_m: 0.0,
+      nx: 12,
+      ny: 6,
+    }) {
+    Ok(grid) =>
+      println(@ies.render_report_html(doc, metrics, cert, grid=Some(grid)))
+    Err(e) =>
+      println(
+        Json::object({
+          "ok": ToJson::to_json(false),
+          "error": ToJson::to_json(e),
+        }).stringify(),
+      )
+  }
 }

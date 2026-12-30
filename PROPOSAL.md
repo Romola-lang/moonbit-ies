@@ -1,14 +1,14 @@
-# MoonBit 开源大赛项目申报说明：`moonbit-ies`（`Romola-lang/ies@0.2.1`）
+# MoonBit 开源大赛项目申报说明：`moonbit-ies`（`Romola-lang/ies@0.2.2`）
 
 ## 1. 项目名称
 
-**`moonbit-ies`（`Romola-lang/ies@0.2.1`）** — 纯 MoonBit 1.0 工业级 **ANSI/IESNA LM-63（`.ies`）与欧洲 EULUMDAT（`.ldt`）** 光度编解码器、球面光通量积分审计器、WebGL/WebGPU 球面配光纹理 LUT 引擎、多灯具水平照度阵列计算器与配光极坐标/等照度可视化库。
+**`moonbit-ies`（`Romola-lang/ies@0.2.2`）** — 纯 MoonBit 1.0 工业级 **ANSI/IESNA LM-63（`.ies`）与欧洲 EULUMDAT（`.ldt`）** 光度编解码器、球面光通量积分审计器、WebGL/WebGPU 球面配光纹理 LUT 引擎、多灯具水平照度阵列计算器与配光极坐标/等照度可视化库。
 
 ---
 
 ## 2. 项目简介
 
-本项目以**完整覆盖 ANSI/IESNA LM-63（1991 / 1995 / 2002 / 2019）与欧洲 EULUMDAT（`.ldt`）核心规范**为工程目标，采用纯 MoonBit 1.0（`moonc >= 1.0.0-rc1`，已于 **`moonc v1.0.0-rc3+59b6157b9`** 全量验证，现代 `moon.mod` + `moon.pkg` DSL，零 C FFI、零第三方运行时依赖、生产代码零 `.unwrap()`，仅依赖 `moonbitlang/core`）净室实现了：
+本项目以**完整覆盖 ANSI/IESNA LM-63（1991 / 1995 / 2002 / 2019）与欧洲 EULUMDAT（`.ldt`）核心规范**为工程目标，采用纯 MoonBit 1.0（强制 **`moonc >= 1.0.0-rc3`**，已于 **`moonc v1.0.0-rc3+59b6157b9`** 全量验证，现代 `moon.mod` + `moon.pkg` DSL，零 C FFI、零第三方运行时依赖、全仓非测试 `.mbt` 零 `.unwrap()` / 零 `panic()` / 零 `abort()` / 零 `Err(_) => ()` / 零 `_ => ()`，仅依赖 `moonbitlang/core`）净室实现了：
 
 1. **严格失败闭环（Fail-Closed）`.ies` / `.ldt` 双标准编解码与无损双向互转**：原生纯 MoonBit 严格字节解码器 `decode_photometry_bytes`（统一支持 UTF-8、UTF-8 BOM 及 Windows 工程软件常见的 **UTF-16 LE / UTF-16 BE BOM**，对截断字节与孤立代理项零容忍）、完整覆盖 LM-63 四代版本头、全部关键字与 `[MORE]` 续行元数据、`TILT=NONE` 与 `TILT=INCLUDE`（外部 `TILT=<filename>` 显式诊断拒绝）、绝对光度（`lumens_per_lamp = -1`）、C/B/A 三类光度坐标系（含 Type B/A 纵向半对称与真实水平/垂直光束角与视场角）、英尺/米物理单位归一（`0.00e+00 m` 单位不变性）、全部 5 种水平对称约定（含非均匀 `90°–270°` 转 EULUMDAT 自动回退 `ISYM=0`）以及 EULUMDAT 全 26+ 头记录（`ISYM=0..4`、多灯组、10 项直接比、`cd/klm`）。
 2. **精确球面光通量积分、工程光学分级与 3D 渲染器 LUT 引擎**：采用分段线性解析立体角积分 $\Phi = \int_0^{2\pi}\int_0^\pi I(\gamma, C)\sin\gamma\,d\gamma\,dC$（及 Type B/A $\iint I\cos\alpha\,d\alpha\,d\beta$），输出总/下射/上射光通量、DFF/UFF/LOR/DLOR/ULOR、光效（lm/W）、光束角（50%）/视场角（10%）、距高比（SC）、CIE 光通量编码（`N1..N5`）、IES TM-15 BUG 10 分区评级（含官方 TM-15 8 八分体 ±10% 四象限对称判定），以及面向 WebGL/WebGPU/Three.js PBR 渲染器的 2D 球面配光纹理采样表 `generate_spherical_lut`。
@@ -35,7 +35,7 @@
 
 下表列出当前 Mooncakes 生态中概念最相邻的光学、色彩与光谱相关包，明确工程边界与互补协同关系：
 
-| 相邻 Mooncakes 包（版本） | 既有定位与核心能力 | 与 `Romola-lang/ies@0.2.1` 的本质差异 | 潜在生态衔接与协同方向 |
+| 相邻 Mooncakes 包（版本） | 既有定位与核心能力 | 与 `Romola-lang/ies@0.2.2` 的本质差异 | 潜在生态衔接与协同方向 |
 |---|---|---|---|
 | `3azy666-ship-it/optics@0.3.1` | Zemax `.zmx` 序列成像镜头光线追迹、赛德尔像差与衍射 MTF 分析 | 聚焦近场/成像光学镜头设计；不解析 `.ies`/`.ldt` 远场灯具分布光度表，不计算球面光通量、TM-15 BUG 或工作面照度网格 | 光学透镜二次配光完成后，可将远场配光导出为 `.ies`/`.ldt` 交由 `Romola-lang/ies` 执行灯具级光通量审计与照度仿真 |
 | `moonbitstack/moonrgba@0.2.1` | CSS / sRGB / Oklab 色彩空间转换与调色操作 | 聚焦颜色表示与混合；不包含分布光度计坎德拉矩阵、立体角积分或灯具物理照度计算 | 在 Web/Wasm 建筑照明可视化前端中结合 `moonrgba` 色温/伪彩映射与 `Romola-lang/ies` 照度网格生成定制渲染图层 |
@@ -142,6 +142,6 @@
 ## 8. GitHub 仓库、Mooncakes 包与提交记录
 
 - **GitHub 仓库**：`https://github.com/Romola-lang/moonbit-ies`
-- **Mooncakes.io 实发包（已上线 HTTP 200）**：`https://mooncakes.io/docs/Romola-lang/ies`（最新确切版本 `Romola-lang/ies@0.2.1`，支持 `moon add Romola-lang/ies@0.2.1`，校验和 `12150d6b79ad07b07fbda4f5bded3420ba1784f005daf2abc0fdc063e5bc57bb`，`yanked: false`，已通过 `.moonignore` 排除 `verification/` 并由 `hackathon_preflight.py --stage pre-acceptance --check-live` 实时验收核验）。
-- **GitHub Actions CI 绿灯记录**：`https://github.com/Romola-lang/moonbit-ies/actions/runs/52667953657`（Run `52667953657`，Ubuntu 24.04 + `moonc v1.0.0-rc3`，全部 18 个步骤全绿通过；前期版本亦连续全绿通过 Run `52289125330` / `52289593523` / `52330745617` / `52331271778`）。
-- **提交记录与 CI 覆盖**：仓库按工程阶段拆分为 **17 次清晰可追溯的阶段性提交**（脚手架与 OSI 许可 → 核心类型/SHA-256/LM-63 编解码 → 球面积分与 EULUMDAT 双向互转 → 照度/审计/SVG+HTML 引擎 → 完整测试集 → 示例与外部消费端 → Node CJS 与 CLI → CI/打包/SciPy 对照脚本 → README 与 VALIDATION → PROPOSAL 申报文档 → `moonc v1.0.0-rc3` 兼容升级与三后端 Release 性能基准 → 正式命名空间 `Romola-lang/ies` 与仓库地址绑定 → 回填 `0.1.0` 实发证据 → `v0.2.0` 规范完整度深度强化 → 回填 `0.2.0` 实发证据 → `v0.2.1` 开源许可与分发权利合规加固 → 回填 `0.2.1` 实发证据与绿灯 CI Run ID）；`.github/workflows/ci.yml` 全量覆盖 `moonc >= 1.0.0-rc1` 版本门禁、`moon fmt --check`、`.mbti` 冻结比对、`moon check --target all --deny-warn`、三后端 47 项测试与发布构建、三后端 Release 性能基准（`tools/bench_perf.py`）、10 变异体打包门禁（含 `verification/` 排除校验）、33 项 CLI 契约测试、三后端独立消费端验证以及独立 Python+SciPy 数值对照验证。
+- **Mooncakes.io 实发包状态**：`Romola-lang/ies@0.2.1` 已在 `mooncakes.io` 实发上线（`https://mooncakes.io/docs/Romola-lang/ies`，HTTP 200，`build_status: success`）；当前 `v0.2.2` 终极验收冲刺版本（强制 `moonc >= 1.0.0-rc3`、CI 新增三后端 `--release` 测试、全仓非测试 `.mbt` 零 `.unwrap()`/`_ => ()`、完整 `.moonignore`、README 功能矩阵）已完成本地验证，待 CI 全绿后立即发布 `Romola-lang/ies@0.2.2` 并回填实发校验记录。
+- **GitHub Actions CI 绿灯记录**：前期版本已连续 6 次全绿通过（Run `52289125330` / `52289593523` / `52330745617` / `52331271778` / `52667953657` / `52668372916`）；`v0.2.2` 推送后将同步更新最新绿灯 Run ID。
+- **提交记录与 CI 覆盖**：仓库按工程阶段拆分为 **18 次清晰可追溯的阶段性提交**（脚手架与 OSI 许可 → 核心类型/SHA-256/LM-63 编解码 → 球面积分与 EULUMDAT 双向互转 → 照度/审计/SVG+HTML 引擎 → 完整测试集 → 示例与外部消费端 → Node CJS 与 CLI → CI/打包/SciPy 对照脚本 → README 与 VALIDATION → PROPOSAL 申报文档 → `moonc v1.0.0-rc3` 兼容升级与三后端 Release 性能基准 → 正式命名空间 `Romola-lang/ies` 与仓库地址绑定 → 回填 `0.1.0` 实发证据 → `v0.2.0` 规范完整度深度强化 → 回填 `0.2.0` 实发证据 → `v0.2.1` 开源许可与分发权利合规加固 → 回填 `0.2.1` 实发证据 → `v0.2.2` 强制 `moonc >= 1.0.0-rc3`、三后端 `--release` 测试与全仓零 `unwrap()`/`_ => ()` 洁净度升级）；`.github/workflows/ci.yml` 全量覆盖 `moonc >= 1.0.0-rc3` 版本门禁、`moon fmt --check`、`.mbti` 冻结比对、`moon check --target all --deny-warn`、三后端 47 项 debug 与 `--release` 测试、三后端 Release 构建与性能基准（`tools/bench_perf.py`）、10 变异体打包门禁（含 `verification/` 排除校验）、33 项 CLI 契约测试、三后端独立消费端验证以及独立 Python+SciPy 数值对照验证。
