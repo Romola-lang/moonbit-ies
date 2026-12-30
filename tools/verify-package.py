@@ -53,6 +53,7 @@ FORBIDDEN_DIRECTORIES = {
     ".repos",
     "node_modules",
     "__pycache__",
+    "verification",
 }
 FORBIDDEN_FILES = {"credentials.json", ".env", "id_rsa", "id_ed25519"}
 
@@ -134,8 +135,12 @@ def verify(archive: pathlib.Path) -> int:
                 fail(f"LICENSE sha256 mismatch: {lic_sha}")
 
             notice_text = pkg.read("NOTICE").decode("utf-8", errors="replace")
-            if "Apache License, Version 2.0" not in notice_text or "LM-63" not in notice_text:
-                fail("NOTICE missing required Apache-2.0 or LM-63 clean-room notice")
+            if (
+                "Apache License, Version 2.0" not in notice_text
+                or "LM-63" not in notice_text
+                or "Romola-lang" not in notice_text
+            ):
+                fail("NOTICE missing required Apache-2.0, Romola-lang copyright, or LM-63 clean-room notice")
 
             expected_sources = local_moonbit_sources()
             archived_sources = {n for n in names if is_moonbit_source(n)}

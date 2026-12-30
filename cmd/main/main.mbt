@@ -74,7 +74,7 @@ fn main {
     ny: 9,
   }).unwrap()
 
-  println("=== moonbit-ies (Romola-lang/ies@0.2.0) Photometric Demo ===")
+  println("=== moonbit-ies (Romola-lang/ies@0.2.1) Photometric Demo ===")
   println(
     "Isotropic 100cd  | flux=" +
     m_iso.total_lumens.to_string() +

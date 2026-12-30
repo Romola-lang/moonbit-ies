@@ -1,6 +1,6 @@
 # Provenance & Licensing Audit (`SOURCES.md`)
 
-Every file, normative formula, and test fixture in `moonbit-ies` (`Romola-lang/ies@0.2.0`) is classified under a strict 3-tier legal provenance model. No proprietary vendor `.ies` or `.ldt` files, no third-party code, and no GPL/LGPL assets are copied or bundled.
+Every file, normative formula, and test fixture in `moonbit-ies` (`Romola-lang/ies@0.2.1`) is classified under a strict 3-tier legal provenance model. No proprietary vendor `.ies` or `.ldt` files, no third-party code, and no GPL/LGPL assets are copied or bundled.
 
 ## 3-Tier Provenance Table
 
@@ -16,7 +16,7 @@ Every file, normative formula, and test fixture in `moonbit-ies` (`Romola-lang/i
 | `examples/office_panel.ldt` | **Tier 1: Original Native EULUMDAT Fixture** | Clean-room European EULUMDAT (`ISYM=4`, `Mc=24`, `Ng=19`, `cd/klm`) 600x600 mm recessed office LED panel fixture | Apache-2.0 |
 | `sha256.mbt` constants & test vectors | **Tier 2: Public Domain Specification** | NIST FIPS PUB 180-4 SHA-256 initial hash values, round constants, and standard test vectors (U.S. federal government work, 17 U.S.C. § 105) | Public Domain |
 | Normative file syntax & photometric equations (LM-63, EULUMDAT, CIE 40, IES TM-15) | **Tier 3: Factual Interoperability Re-Encoding** | Uncopyrightable file record layouts, spherical coordinate transforms, solid-angle integration formulas ($\Phi = \iint I \sin\gamma\,d\gamma\,dC$), and standardized zonal classification thresholds re-implemented independently from published technical specifications | Clean-Room Specification Implementation |
-| `verification/verify_oracle.py` | **Offline Verification Only (Not Bundled)** | Independent Python 3 + NumPy/SciPy numerical quadrature script executed offline in local/CI checks; never compiled into or distributed with the MoonBit runtime library | Apache-2.0 script calling external Python/NumPy/SciPy |
+| `verification/verify_oracle.py` | **Offline Verification Only (Excluded via `.moonignore`)** | Independent Python 3 + NumPy/SciPy numerical quadrature script executed offline in local/CI checks; excluded from published Mooncakes ZIP archives via `.moonignore` and enforced by `tools/verify-package.py` | Apache-2.0 script calling external BSD-3-Clause NumPy/SciPy |
 
 ## License Integrity Pinning
 

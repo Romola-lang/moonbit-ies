@@ -1,5 +1,5 @@
 moonbit-ies (Romola-lang/ies)
-Copyright 2026 MoonBit IES Maintainers
+Copyright 2026 Romola-lang and MoonBit IES Maintainers
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
@@ -26,5 +26,7 @@ Normative Standards & Published Specifications Referenced (Factual Interoperabil
 
 Offline Verification Tooling Notice:
 The offline oracle script in `verification/verify_oracle.py` invokes Python 3
-with NumPy and SciPy solely during local/CI validation. Neither Python, NumPy,
-nor SciPy is linked, copied, or redistributed in the MoonBit library package.
+with NumPy and SciPy solely during local/CI validation. The `verification/`
+directory is excluded from published Mooncakes package archives via `.moonignore`
+(enforced by `tools/verify-package.py`), and neither Python, NumPy, nor SciPy is
+linked, copied, or redistributed in the MoonBit library package.

@@ -1,6 +1,6 @@
 # Photometric Verification & Validation Report (`VALIDATION.md`)
 
-This document records the measured verification evidence for **`moonbit-ies`** (`Romola-lang/ies@0.2.0`) across analytical closed-form benchmarks, independent Python 3 + NumPy/SciPy numerical quadrature (Type C, Type B, and EULUMDAT), unit- and UTF-16 BOM encoding-invariance checks, bidirectional `.ies` ↔ `.ldt` conversion parity, 3-backend consistency, CLI contract tests, and Mooncakes packaging integrity.
+This document records the measured verification evidence for **`moonbit-ies`** (`Romola-lang/ies@0.2.1`) across analytical closed-form benchmarks, independent Python 3 + NumPy/SciPy numerical quadrature (Type C, Type B, and EULUMDAT), unit- and UTF-16 BOM encoding-invariance checks, bidirectional `.ies` ↔ `.ldt` conversion parity, 3-backend consistency, CLI contract tests, and Mooncakes packaging integrity.
 
 ## 1. Test & Toolchain Summary
 
@@ -16,7 +16,7 @@ This document records the measured verification evidence for **`moonbit-ies`** (
 | Release 3-Backend Benchmark | `python tools/bench_perf.py` | **PASS** (`js`: `118.70 ms`, `wasm-gc`: `55.94 ms`, `native`: `19.20 ms`, 5-run median, 8 fixtures) |
 | Standalone Public Consumer | `python tools/ci-public-consumer.py` | **PASS** (bit-identical across JS, Wasm-GC, Native; `sha256=5854bb7e65889cfb`, `html=29462B`) |
 | Node.js CLI Contract Suite | `python tools/ci-consumers.py` | **33 / 33 PASS** |
-| Mooncakes Archive & Mutants | `moon package --list` & `python tools/ci-package.py` | **PASS** (real `Romola-lang-ies-0.2.0.zip` valid + **9 / 9** adversarial mutants rejected) |
+| Mooncakes Archive & Mutants | `moon package --list` & `python tools/ci-package.py` | **PASS** (real `Romola-lang-ies-0.2.1.zip` valid, `verification/` excluded via `.moonignore` + **10 / 10** adversarial mutants rejected) |
 | OSI Apache-2.0 LICENSE Integrity | `verification/verify_oracle.py` & `tools/verify-package.py` | **PASS** (exact SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`) |
 
 ## 2. Independent Python 3 + NumPy/SciPy Spherical Flux Oracle
